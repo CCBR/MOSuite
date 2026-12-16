@@ -108,6 +108,7 @@ head(moo@counts$clean)
 Other moo methods:
 \code{\link[=batch_correct_counts]{batch_correct_counts()}},
 \code{\link[=calc_cpm]{calc_cpm()}},
+\code{\link[=combine_diff_results]{combine_diff_results()}},
 \code{\link[=diff_counts]{diff_counts()}},
 \code{\link[=extract_counts]{extract_counts()}},
 \code{\link[=filter_counts]{filter_counts()}},

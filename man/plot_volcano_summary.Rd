@@ -51,7 +51,8 @@ plot_volcano_summary(
   plot_filename = "volcano_summary.png",
   print_plots = options::opt("print_plots"),
   save_plots = options::opt("save_plots"),
-  plots_subdir = "diff"
+  plots_subdir = "diff",
+  diff_method = "limma"
 )
 
 ## S7 method for class <MOObject::multiOmicDataSet>
@@ -100,7 +101,8 @@ plot_volcano_summary(
   plot_filename = "volcano_summary.png",
   print_plots = options::opt("print_plots"),
   save_plots = options::opt("save_plots"),
-  plots_subdir = "diff"
+  plots_subdir = "diff",
+  diff_method = "limma"
 )}
 
 ## S7 method for class <data.frame>
@@ -149,7 +151,8 @@ plot_volcano_summary(
   plot_filename = "volcano_summary.png",
   print_plots = options::opt("print_plots"),
   save_plots = options::opt("save_plots"),
-  plots_subdir = "diff"
+  plots_subdir = "diff",
+  diff_method = "limma"
 )}
 }
 \arguments{
@@ -266,6 +269,10 @@ output dataset. Default: \verb{"FC", "logFC", "tstat", "pval", "adjpval"}}
 \item{save_plots}{Whether to save plots to files during analysis (Defaults to \code{TRUE}, overwritable using option 'moo_save_plots' or environment variable 'MOO_SAVE_PLOTS')}
 
 \item{plots_subdir}{subdirectory in \verb{figures/} where plots will be saved if \code{save_plots} is \code{TRUE}}
+
+\item{diff_method}{Which differential results to plot when the input is a \code{multiOmicDataSet}: \code{"limma"} (default,
+\code{moo@analyses$limma$diff}) or \code{"deseq2"} (\code{moo@analyses$deseq2$diff}). For methods other than limma, plots are
+saved in a \code{diff_method} subdirectory of \code{plots_subdir}. Ignored for data frame input.}
 }
 \description{
 Produces one volcano plot for each tested contrast in the input DEG table.
@@ -283,6 +290,7 @@ Other moo methods:
 \code{\link[=batch_correct_counts]{batch_correct_counts()}},
 \code{\link[=calc_cpm]{calc_cpm()}},
 \code{\link[=clean_raw_counts]{clean_raw_counts()}},
+\code{\link[=combine_diff_results]{combine_diff_results()}},
 \code{\link[=diff_counts]{diff_counts()}},
 \code{\link[=extract_counts]{extract_counts()}},
 \code{\link[=filter_counts]{filter_counts()}},

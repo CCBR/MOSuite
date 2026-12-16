@@ -19,7 +19,9 @@ diff_counts(
   voom_normalization_method = "quantile",
   print_plots = options::opt("print_plots"),
   save_plots = options::opt("save_plots"),
-  plots_subdir = "diff"
+  plots_subdir = "diff",
+  diff_method = "limma",
+  ...
 )
 }
 \arguments{
@@ -56,16 +58,29 @@ expression between. Up to 2 columns (2-factor analysis) can be used.}
 \item{return_mean_and_sd}{if TRUE, return Mean and Standard Deviation of groups in addition to DEG estimates for
 contrast(s)}
 
-\item{voom_normalization_method}{Normalization method to be applied to the logCPM values when using \code{limma::voom}}
+\item{voom_normalization_method}{Normalization method passed to \code{limma::voom()}. Only used when \code{diff_method} is
+\code{"limma"}.}
 
 \item{print_plots}{Whether to print plots during analysis (Defaults to \code{FALSE}, overwritable using option 'moo_print_plots' or environment variable 'MOO_PRINT_PLOTS')}
 
 \item{save_plots}{Whether to save plots to files during analysis (Defaults to \code{TRUE}, overwritable using option 'moo_save_plots' or environment variable 'MOO_SAVE_PLOTS')}
 
 \item{plots_subdir}{subdirectory in \verb{figures/} where plots will be saved if \code{save_plots} is \code{TRUE}}
+
+\item{diff_method}{Method for differential analysis: \code{"limma"} (default, limma-voom) or \code{"deseq2"} (DESeq2 Wald
+test). Both methods use the same design (\code{~ 0 + contrast_colname + covariates}) and the same \code{contrasts}, so
+their results can be compared feature-by-feature. DESeq2 requires untransformed counts; non-integer counts (e.g.
+RSEM expected counts) are rounded. Each contrast table from DESeq2 contains \code{FC}, \code{logFC}, \code{lfcSE}, \code{stat} (Wald
+statistic), \code{pval}, and \code{adjpval} (DESeq2's \code{padj}, which may be \code{NA} due to independent filtering or outliers).
+When \code{return_mean_and_sd} is \code{TRUE}, group means and SDs are computed on \verb{log2(normalized counts + 1)}.}
+
+\item{...}{additional arguments forwarded to \code{DESeq2::DESeq()} when \code{diff_method} is \code{"deseq2"}
+(e.g. \code{fitType = "local"}).}
 }
 \value{
-\code{multiOmicDataSet} with \code{diff} added to the \code{analyses} slot (i.e. \code{moo@analyses[["diff"]]})
+\code{multiOmicDataSet} with differential results added to the \code{analyses} slot as a named list of data frames,
+one per contrast. Results are stored in \code{moo@analyses[[diff_method]]$diff}. For backward compatibility,
+\code{moo@analyses$diff} is also populated with a copy of the limma-voom results during the transition.
 }
 \description{
 Differential expression analysis
@@ -90,13 +105,30 @@ moo <- multiOmicDataSet(
     contrasts = c("B-A", "C-A", "B-C"),
     voom_normalization_method = "quantile",
   )
-head(moo@analyses$diff)
+head(moo@analyses$limma$diff)
+
+\donttest{
+# run DESeq2 on the same object to compare with limma
+moo <- moo |>
+  diff_counts(
+    count_type = "filt",
+    sample_id_colname = "Sample",
+    feature_id_colname = "Gene",
+    covariates_colnames = c("Group", "Batch"),
+    contrast_colname = c("Group"),
+    contrasts = c("B-A", "C-A", "B-C"),
+    diff_method = "deseq2"
+  )
+head(moo@analyses$deseq2$diff[["B-A"]])
+combine_diff_results(moo, format = "wide") |> head()
+}
 }
 \seealso{
 Other moo methods:
 \code{\link[=batch_correct_counts]{batch_correct_counts()}},
 \code{\link[=calc_cpm]{calc_cpm()}},
 \code{\link[=clean_raw_counts]{clean_raw_counts()}},
+\code{\link[=combine_diff_results]{combine_diff_results()}},
 \code{\link[=extract_counts]{extract_counts()}},
 \code{\link[=filter_counts]{filter_counts()}},
 \code{\link[=filter_diff]{filter_diff()}},

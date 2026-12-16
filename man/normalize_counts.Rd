@@ -44,7 +44,8 @@ normalize_counts(
 
 \item{count_type}{the type of counts to use -- must be a name in the counts slot (\code{moo@counts})}
 
-\item{norm_type}{normalization type. Default: "voom" which uses \code{limma::voom}.}
+\item{norm_type}{normalization type. Options: \code{"voom"} (default) uses \code{limma::voom} to compute normalized log2-CPM;
+\code{"deseq2"} scales counts by DESeq2 median-of-ratios size factors and returns \verb{log2(normalized counts + 1)}.}
 
 \item{feature_id_colname}{The column from the counts data containing the Feature IDs (Usually Gene or Protein ID).
 This is usually the first column of your input Counts Matrix. Only columns of Text type from your input Counts
@@ -71,7 +72,8 @@ to control whether these labels are displayed on the PCA plot.}
 
 \item{input_in_log_counts}{set this to \code{TRUE} if counts are already log2-transformed}
 
-\item{voom_normalization_method}{Normalization method to be applied to the logCPM values when using \code{limma::voom}}
+\item{voom_normalization_method}{Normalization method to be applied to the logCPM values when using \code{limma::voom}.
+Only used when \code{norm_type} is \code{"voom"}.}
 
 \item{samples_to_rename}{If you do not have a Plot Labels Column in your sample metadata table, you can use this
 parameter to rename samples manually for display on the PCA plot. Use "Add item" to add each additional sample for
@@ -138,7 +140,8 @@ is set to \code{TRUE}. Default is \code{FALSE}.}
 \item{plots_subdir}{subdirectory in \verb{figures/} where plots will be saved if \code{save_plots} is \code{TRUE}}
 }
 \value{
-\code{multiOmicDataSet} with normalized counts
+\code{multiOmicDataSet} with normalized counts in \code{moo@counts$norm[[norm_type]]}, so multiple normalization
+types can coexist (e.g. \code{moo@counts$norm$voom} and \code{moo@counts$norm$deseq2})
 }
 \description{
 Normalize counts
@@ -164,6 +167,7 @@ Other moo methods:
 \code{\link[=batch_correct_counts]{batch_correct_counts()}},
 \code{\link[=calc_cpm]{calc_cpm()}},
 \code{\link[=clean_raw_counts]{clean_raw_counts()}},
+\code{\link[=combine_diff_results]{combine_diff_results()}},
 \code{\link[=diff_counts]{diff_counts()}},
 \code{\link[=extract_counts]{extract_counts()}},
 \code{\link[=filter_counts]{filter_counts()}},

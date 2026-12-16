@@ -109,13 +109,13 @@ nidap_deg_analysis <- readr::read_csv(system.file(
 usethis::use_data(nidap_deg_analysis, overwrite = TRUE)
 
 
-nidap_deg_analysis_2 <- moo@analyses$diff
+nidap_deg_analysis_2 <- moo@analyses$limma$diff
 usethis::use_data(nidap_deg_analysis_2, overwrite = TRUE)
 
 # nidap_deg_gene_list <- readr::read_csv(system.file("extdata", "nidap", "DEG_Gene_List.csv.gz", package = "MOSuite"))
 # usethis::use_data(nidap_deg_gene_list, overwrite = TRUE)
 
-nidap_deg_gene_list <- moo@analyses$diff_filt
+nidap_deg_gene_list <- moo@analyses$limma$diff_filt
 usethis::use_data(nidap_deg_gene_list, overwrite = TRUE)
 
 nidap_volcano_summary_dat <- readr::read_csv(system.file(
