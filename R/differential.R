@@ -82,7 +82,6 @@ diff_counts <- function(
   contrasts = NULL,
   input_in_log_counts = FALSE,
   return_mean_and_sd = FALSE,
-  # return_normalized_counts = FALSE,
   voom_normalization_method = "quantile",
   print_plots = options::opt("print_plots"),
   save_plots = options::opt("save_plots"),
@@ -90,8 +89,6 @@ diff_counts <- function(
   diff_method = "limma",
   ...
 ) {
-  final_res <- group <- . <- NULL
-  return_normalized_counts <- FALSE
   diff_method <- match_diff_method(diff_method)
   if (diff_method != "deseq2" && ...length() > 0) {
     stop(glue::glue(
@@ -99,7 +96,8 @@ diff_counts <- function(
       "Additional arguments are only forwarded to DESeq2::DESeq() when diff_method = 'deseq2'."
     ))
   }
-  sample_metadata <- moo@sample_meta
+  # Finish upstream steps before announcing this one in a pipeline.
+  force(moo)
   message(
     if (diff_method == "limma") {
       "* differential counts"
@@ -107,6 +105,66 @@ diff_counts <- function(
       glue::glue("* differential counts with {diff_method}")
     }
   )
+  inputs <- prepare_diff_inputs(
+    moo,
+    count_type,
+    sub_count_type,
+    sample_id_colname,
+    feature_id_colname,
+    covariates_colnames,
+    contrast_colname,
+    contrasts
+  )
+  fit <- if (diff_method == "limma") {
+    diff_counts_limma(
+      inputs$counts_dat,
+      inputs$feature_id_colname,
+      inputs$design,
+      inputs$contrast_matrix,
+      input_in_log_counts,
+      voom_normalization_method
+    )
+  } else {
+    diff_counts_deseq2(
+      inputs$counts_dat,
+      inputs$feature_id_colname,
+      inputs$design,
+      inputs$contrast_matrix,
+      input_in_log_counts,
+      ...
+    )
+  }
+
+  diff_tables <- format_diff_results(fit, inputs, return_mean_and_sd)
+  if (!is.null(fit$mean_variance_plot)) {
+    print_or_save_plot(
+      fit$mean_variance_plot,
+      filename = file.path(plots_subdir, "mean-variance.png"),
+      print_plots = print_plots,
+      save_plots = save_plots
+    )
+  }
+  moo <- store_diff_results(moo, diff_tables, diff_method)
+  return(moo)
+}
+
+#' Prepare the shared inputs for differential analysis
+#'
+#' @inheritParams diff_counts
+#' @returns List of counts, sample metadata, design and contrast matrices,
+#'   and the resolved column and contrast names.
+#' @keywords internal
+prepare_diff_inputs <- function(
+  moo,
+  count_type,
+  sub_count_type,
+  sample_id_colname,
+  feature_id_colname,
+  covariates_colnames,
+  contrast_colname,
+  contrasts
+) {
+  sample_metadata <- moo@sample_meta
   # select correct counts matrix
   if (!(count_type %in% names(moo@counts))) {
     stop(glue::glue("count_type {count_type} not in moo@counts"))
@@ -163,9 +221,6 @@ diff_counts <- function(
     seq_len(nrow(counts_dat))
   )
 
-  df.m <- counts_dat
-  gene_names <- NULL
-  gene_names$GeneID <- counts_dat[, feature_id_colname]
   ### PH: END Check Rownames - from Filtering + Normalization Template
 
   ### PH: START Input Data Validation - from Filtering + Normalization Template
@@ -174,7 +229,7 @@ diff_counts <- function(
   groups <- unique(unlist(strsplit(contrasts, "-")))
   sample_metadata <- sample_metadata |>
     dplyr::filter(.data[[contrast_colname]] %in% groups)
-  df.m <- df.m |>
+  counts_dat <- counts_dat |>
     dplyr::select(tidyr::all_of(c(
       feature_id_colname,
       sample_metadata |> dplyr::pull(sample_id_colname)
@@ -237,99 +292,104 @@ diff_counts <- function(
   }
   ### PH: End Create Design Formula/Table
 
-  cm <- limma::makeContrasts(contrasts = contrasts, levels = design)
+  return(list(
+    counts_dat = counts_dat,
+    sample_metadata = sample_metadata,
+    design = design,
+    contrast_matrix = limma::makeContrasts(
+      contrasts = contrasts,
+      levels = design
+    ),
+    sample_id_colname = sample_id_colname,
+    feature_id_colname = feature_id_colname,
+    contrast_colname = contrast_colname,
+    contrasts = contrasts
+  ))
+}
 
-  if (diff_method == "deseq2") {
-    if (isTRUE(input_in_log_counts)) {
-      stop(
-        "DESeq2 requires untransformed counts. Use counts that are not log-transformed, or set diff_method = 'limma'."
-      )
-    }
-    deseq2_res <- run_deseq2_contrasts(
-      counts_dat = df.m,
-      feature_id_colname = feature_id_colname,
-      design = design,
-      contrast_matrix = cm,
-      ...
-    )
-    expr_mat <- deseq2_res$expr
-    stat_mats <- deseq2_res$stats
+#' Fit limma-voom for differential contrasts
+#'
+#' @inheritParams diff_counts_deseq2
+#' @inheritParams diff_counts
+#' @returns List with contrast statistics, voom expression, and the mean-variance plot.
+#' @keywords internal
+diff_counts_limma <- function(
+  counts_dat,
+  feature_id_colname,
+  design,
+  contrast_matrix,
+  input_in_log_counts,
+  voom_normalization_method
+) {
+  gene_names <- list(GeneID = counts_dat[[feature_id_colname]])
+  if (input_in_log_counts == TRUE) {
+    counts_dat <- counts_dat |>
+      dplyr::mutate(dplyr::across(dplyr::where(is.numeric), ~ 2^.x))
+  }
+  x <- edgeR::DGEList(counts = counts_dat, genes = gene_names)
+
+  if (
+    voom_normalization_method %in% c("TMM", "TMMwzp", "RLE", "upperquartile")
+  ) {
+    x <- edgeR::calcNormFactors(x, method = voom_normalization_method)
+    rownames(x) <- x$genes$GeneID
+    v <- limma::voom(x, design = design, normalize = "none")
   } else {
-    ### PH: START Limma Normalization - Same as in Normalize Counts
-    # Create DGEList object from counts - counts should not be Log scale
-    if (input_in_log_counts == TRUE) {
-      df_unlog <- df.m |>
-        dplyr::mutate(dplyr::across(dplyr::where(is.numeric), ~ 2^.x))
-      x <- edgeR::DGEList(counts = df_unlog, genes = gene_names)
-    } else {
-      x <- edgeR::DGEList(counts = df.m, genes = gene_names)
-    }
-
-    # TODO add this to existing norm function & document options
-    if (
-      voom_normalization_method %in% c("TMM", "TMMwzp", "RLE", "upperquartile")
-    ) {
-      x <- edgeR::calcNormFactors(x, method = voom_normalization_method)
-      rownames(x) <- x$genes$GeneID
-      v <- limma::voom(x, design = design, normalize = "none")
-    } else {
-      v <- limma::voom(
-        x,
-        design = design,
-        normalize = voom_normalization_method,
-        save.plot = TRUE
-      )
-    }
-    ### PH: END Limma Normalization - Same as in Normalize Counts
-
-    ### PH: START Linear Fit and and extract df.voom table. Could be added to Limma Normalization function above with an
-    ### option to run lmFit
-    rownames(v$E) <- v$genes$GeneID
-    # df.voom <- as.data.frame(v$E) |> tibble::rownames_to_column(feature_id_colname)
-    fit <- limma::lmFit(v, design)
-    ### PH: END Linear Fit and and extract df.voom table.
-
-    ### PH: START Run Contrasts (eBays) input:
-    #                    -fit from LMfit
-    #                    -cm from Make Contrasts
-    # Run Contrasts
-    fit2 <- limma::contrasts.fit(fit, cm)
-    fit2 <- limma::eBayes(fit2)
-    logFC <- fit2$coefficients
-    colnames(logFC) <- paste(colnames(logFC), "logFC", sep = "_")
-    tstat <- fit2$t
-    colnames(tstat) <- paste(colnames(tstat), "tstat", sep = "_")
-    FC <- 2^fit2$coefficients
-    FC <- ifelse(FC < 1, -1 / FC, FC)
-    colnames(FC) <- paste(colnames(FC), "FC", sep = "_")
-    pvalall <- fit2$p.value
-    colnames(pvalall) <- paste(colnames(pvalall), "pval", sep = "_")
-    pvaladjall <- apply(pvalall, 2, function(x) {
-      return(stats::p.adjust(x, "BH"))
-    })
-    colnames(pvaladjall) <- paste(
-      colnames(fit2$coefficients),
-      "adjpval",
-      sep = "_"
+    v <- limma::voom(
+      x,
+      design = design,
+      normalize = voom_normalization_method,
+      save.plot = TRUE
     )
-    ### PH: END Run Contrasts (eBays) input:
-    expr_mat <- v$E
-    stat_mats <- list(FC, logFC, tstat, pvalall, pvaladjall)
   }
 
-  ####################################
-  ### Create Output Functions
-  ################################
-  ### PH: START Create DEG Table
-  #                    -VoomObject from Limma Normalization
-  #                    -pvalall from Run Contrasts (eBays)
-  #                    -pvaladjall from Run Contrasts (eBays)
-  #                    -FC from Run Contrasts (eBays)
-  #                    -logFC from Run Contrasts (eBays)
-  #                    -tstat from Run Contrasts (eBays)
-  # OUTPUT: DEG Table
+  rownames(v$E) <- v$genes$GeneID
+  fit <- limma::lmFit(v, design)
+  fit2 <- limma::contrasts.fit(fit, contrast_matrix)
+  fit2 <- limma::eBayes(fit2)
+  logFC <- fit2$coefficients
+  colnames(logFC) <- paste(colnames(logFC), "logFC", sep = "_")
+  tstat <- fit2$t
+  colnames(tstat) <- paste(colnames(tstat), "tstat", sep = "_")
+  FC <- 2^fit2$coefficients
+  FC <- ifelse(FC < 1, -1 / FC, FC)
+  colnames(FC) <- paste(colnames(FC), "FC", sep = "_")
+  pvalall <- fit2$p.value
+  colnames(pvalall) <- paste(colnames(pvalall), "pval", sep = "_")
+  pvaladjall <- apply(pvalall, 2, function(x) {
+    return(stats::p.adjust(x, "BH"))
+  })
+  colnames(pvaladjall) <- paste(
+    colnames(fit2$coefficients),
+    "adjpval",
+    sep = "_"
+  )
+
+  return(list(
+    stats = list(FC, logFC, tstat, pvalall, pvaladjall),
+    expr = v$E,
+    mean_variance_plot = plot_mean_variance(voom_elist = v)
+  ))
+}
+
+#' Format differential results as one table per contrast
+#'
+#' @param fit Result from [diff_counts_limma()] or [diff_counts_deseq2()].
+#' @param inputs Shared inputs from [prepare_diff_inputs()].
+#' @inheritParams diff_counts
+#' @returns Named list of contrast data frames.
+#' @keywords internal
+format_diff_results <- function(fit, inputs, return_mean_and_sd) {
+  group <- . <- NULL
+  sample_metadata <- inputs$sample_metadata
+  sample_id_colname <- inputs$sample_id_colname
+  feature_id_colname <- inputs$feature_id_colname
+  contrast_colname <- inputs$contrast_colname
+  contrasts <- inputs$contrasts
+  stat_mats <- fit$stats
+
   if (return_mean_and_sd == TRUE) {
-    tve <- t(expr_mat)
+    tve <- t(fit$expr)
     mean.df <- as.data.frame(tve) |>
       tibble::rownames_to_column(sample_id_colname) |>
       dplyr::left_join(
@@ -378,35 +438,17 @@ diff_counts <- function(
     colnames(mat_sd) <- gsub("\\.", "_", colnames(mat_sd))
     # mat_sd <- mat_sd |> as.data.frame() |> tibble::rownames_to_column(feature_id_colname)
 
-    finalres <- purrr::map(
-      c(list(mat_mean, mat_sd), stat_mats),
-      \(mat) {
-        result <- mat |>
-          as.data.frame() |>
-          tibble::rownames_to_column(feature_id_colname)
-        return(result)
-      }
-    ) |>
-      purrr::reduce(dplyr::left_join, by = feature_id_colname)
-  } else {
-    finalres <- purrr::map(stat_mats, \(mat) {
+    stat_mats <- c(list(mat_mean, mat_sd), stat_mats)
+  }
+
+  finalres <- stat_mats |>
+    purrr::map(\(mat) {
       result <- mat |>
         as.data.frame() |>
         tibble::rownames_to_column(feature_id_colname)
       return(result)
     }) |>
-      purrr::reduce(dplyr::left_join, by = feature_id_colname)
-  }
-
-  if (return_normalized_counts == TRUE) {
-    finalres <- final_res |>
-      dplyr::left_join(
-        expr_mat |>
-          as.data.frame() |>
-          tibble::rownames_to_column(feature_id_colname),
-        by = feature_id_colname
-      )
-  }
+    purrr::reduce(dplyr::left_join, by = feature_id_colname)
 
   message(paste0("Total number of genes included: ", nrow(finalres)))
 
@@ -418,95 +460,6 @@ diff_counts <- function(
   )
   call_me_alias <- colnames(finalres)
   colnames(finalres) <- gsub("\\(|\\)", "", call_me_alias)
-  ### PH: END Create DEG Table
-
-  ### PH: START contrast summary table input:
-  #                                       -design from create Design table
-  #                                       -cm from Make Contrasts
-  ## Output is table showing contrasts used
-
-  # Print out sample numbers:
-  #
-  sampsize <- colSums(design)
-  # titleval <- "Please note Sample size:"
-  # titletext <- paste(names(sampsize),
-  #                    sampsize,
-  #                    sep = "=",
-  #                    collapse = " \n ")
-  # titleall <- paste(titleval, "\n", titletext, "\n\n\n")
-
-  contrast <- colnames(cm)
-  connames <- strsplit(contrast, "-")
-  connames <- lapply(connames, function(x) {
-    return(gsub("\\(", "", gsub("\\)", "", x)))
-  })
-  contrastsize <- lapply(connames, function(x) {
-    return(sampsize[unlist(x)])
-  })
-  footnotetext <- paste(contrast, contrastsize, sep = " : ", collapse = "\n")
-  footnotetext <- paste("\n\n\nContrasts:\n", footnotetext)
-  ### PH: END contrast summary table
-
-  ### PH: START Identify DEG genes input:
-  #                                   -finalres from Create DEG Table
-  ## Output should be table With # of DEGs per contrast with different cutoffs
-  # TODO: currently these are not used anywhere downstream
-  # FCpval1 <- get_gene_lists(
-  #   finalres,
-  #   FC,
-  #   pvalall,
-  #   pvaladjall,
-  #   contrasts,
-  #   FClimit = 1.2,
-  #   pvallimit = 0.05,
-  #   pval = "pval",
-  #   feature_id_colname = feature_id_colname
-  # )
-  # FCpval2 <- get_gene_lists(
-  #   finalres,
-  #   FC,
-  #   pvalall,
-  #   pvaladjall,
-  #   contrasts,
-  #   FClimit = 1.2,
-  #   pvallimit = 0.01,
-  #   pval = "pval",
-  #   feature_id_colname = feature_id_colname
-  # )
-  # FCadjpval1 <- get_gene_lists(
-  #   finalres,
-  #   FC,
-  #   pvalall,
-  #   pvaladjall,
-  #   contrasts,
-  #   FClimit = 1.2,
-  #   pvallimit = 0.05,
-  #   pval = "adjpval",
-  #   feature_id_colname = feature_id_colname
-  # )
-  # FCadjpval2 <- get_gene_lists(
-  #   finalres,
-  #   FC,
-  #   pvalall,
-  #   pvaladjall,
-  #   contrasts,
-  #   FClimit = 1.2,
-  #   pvallimit = 0.01,
-  #   pval = "adjpval",
-  #   feature_id_colname = feature_id_colname
-  # )
-  ### PH: END Identify DEG genes
-
-  # Mean-variance Plot.
-  if (diff_method == "limma") {
-    mv_plot <- plot_mean_variance(voom_elist = v)
-    print_or_save_plot(
-      mv_plot,
-      filename = file.path(plots_subdir, "mean-variance.png"),
-      print_plots = print_plots,
-      save_plots = save_plots
-    )
-  }
 
   df_list <- contrasts |>
     purrr::map(\(contrast) {
@@ -532,8 +485,7 @@ diff_counts <- function(
 
   names(df_list) <- contrasts
 
-  moo <- store_diff_results(moo, df_list, diff_method)
-  return(moo)
+  return(df_list)
 }
 
 

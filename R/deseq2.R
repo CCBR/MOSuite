@@ -59,18 +59,25 @@ S7::method(run_deseq2, multiOmicDataSet) <- function(
 #' @param feature_id_colname name of the feature ID column in `counts_dat`
 #' @param design model matrix with one row per sample
 #' @param contrast_matrix contrast matrix from `limma::makeContrasts()` with rows matching `colnames(design)`
+#' @inheritParams diff_counts
 #' @param ... additional arguments forwarded to `DESeq2::DESeq()`
 #'
 #' @returns list with `stats`, a list of matrices (`FC`, `logFC`, `lfcSE`, `stat`, `pval`, `adjpval`) with columns
 #'   named `{contrast}_{estimate}`, and `expr`, a matrix of `log2(normalized counts + 1)`
 #' @keywords internal
-run_deseq2_contrasts <- function(
+diff_counts_deseq2 <- function(
   counts_dat,
   feature_id_colname,
   design,
   contrast_matrix,
+  input_in_log_counts,
   ...
 ) {
+  if (isTRUE(input_in_log_counts)) {
+    stop(
+      "DESeq2 requires untransformed counts. Use counts that are not log-transformed, or set diff_method = 'limma'."
+    )
+  }
   count_mat <- counts_dat |>
     counts_dat_to_matrix(feature_id_colname = feature_id_colname) |>
     as_deseq2_count_matrix()
