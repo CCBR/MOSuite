@@ -198,7 +198,7 @@ analysis downstream of this step. (Default: \code{NULL} - all sample IDs in \cod
 \item{color_values}{vector of colors as hex values or names recognized by R. Unnamed colors are assigned by factor
 level order when the grouping column is a factor; otherwise, they are assigned in the order groups first appear in
 the metadata column. Defaults to \code{NULL}; when \code{NULL}, \code{mosuite_palette} is used for \code{data.frame} dispatch and
-stored colors are used for \code{multiOmicDataSet} dispatch.}
+stored colors are used for \code{multiOmicDataSet} dispatch. Matching names override only those groups.}
 
 \item{include_all_genes}{Set to TRUE if all genes are to be included. Set to FALSE if you want to filter genes by
 variance and/or provide a list of specific genes that will appear in the heatmap.}
