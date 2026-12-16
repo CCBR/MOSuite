@@ -7,7 +7,12 @@ constructors assigned before the object class moved to MOObject.
 ## Usage
 
 ``` r
-get_moo_default_colors(moo, colname, palette = mosuite_palette)
+get_moo_default_colors(
+  moo,
+  colname,
+  palette = mosuite_palette,
+  color_values = NULL
+)
 ```
 
 ## Arguments
@@ -23,6 +28,11 @@ get_moo_default_colors(moo, colname, palette = mosuite_palette)
 - palette:
 
   Character vector of colors to assign. Defaults to `mosuite_palette`.
+
+- color_values:
+
+  Optional color overrides. Matching group names override defaults; a
+  positional palette is passed through unchanged.
 
 ## Value
 

@@ -19,10 +19,10 @@ Plot read depth for `data.frame`
 
 - color_values:
 
-  colors used when `group_colname` is supplied. Named vectors are
-  matched to group values; unnamed vectors follow group order and are
-  extended with MOSuite colors when too few colors are supplied.
-  Defaults to `NULL`; when `NULL`, `mosuite_palette` is used.
+  colors used when `group_colname` is supplied. Matching names override
+  only those groups; unnamed vectors follow group order and are extended
+  with MOSuite colors when too few colors are supplied. Defaults to
+  `NULL`; when `NULL`, `mosuite_palette` is used.
 
 - ...:
 

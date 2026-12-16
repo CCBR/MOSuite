@@ -195,8 +195,9 @@ normalize_counts(
 - colors_for_plots:
 
   Optional colors for PCA/histogram/heatmap plots. If `NULL`, colors are
-  taken from `moo@analyses$colors[[group_colname]]`. Colors must either
-  be names in
+  taken from `moo@analyses$colors[[group_colname]]`. Matching names
+  override only those groups; other groups keep their default colors.
+  Colors must either be names in
   [`grDevices::colors()`](https://rdrr.io/r/grDevices/colors.html) or
   valid hex codes. Unnamed colors are assigned by factor level order
   when the grouping column is a factor; otherwise, they follow the order

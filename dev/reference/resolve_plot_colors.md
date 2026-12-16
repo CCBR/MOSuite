@@ -2,9 +2,9 @@
 
 Uses `color_values` when supplied; otherwise generates colors with
 [`get_colors_vctr()`](https://ccbr.github.io/MOSuite/dev/reference/get_colors_vctr.md).
-If `color_values` is named and covers all observed values, it is
-returned as-is. If too few colors are provided, missing colors are
-generated and appended.
+When any name matches an observed group, matching colors override
+defaults by group. Otherwise colors are assigned by position and
+extended if needed.
 
 ## Usage
 

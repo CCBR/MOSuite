@@ -26,12 +26,11 @@ Plot read depth for multiOmicDataSet
 
 - color_values:
 
-  colors used when `group_colname` is supplied. Named vectors are
-  matched to group values; unnamed vectors follow group order and are
-  extended with MOSuite colors when too few colors are supplied.
-  Defaults to `NULL`; when `NULL`, `mosuite_palette` is used for
-  `data.frame` dispatch and stored colors are used for
-  `multiOmicDataSet` dispatch.
+  colors used when `group_colname` is supplied. Matching names override
+  only those groups; unnamed vectors follow group order and are extended
+  with MOSuite colors when too few colors are supplied. Defaults to
+  `NULL`; when `NULL`, `mosuite_palette` is used for `data.frame`
+  dispatch and stored colors are used for `multiOmicDataSet` dispatch.
 
 ## Value
 

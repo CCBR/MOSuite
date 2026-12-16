@@ -234,7 +234,8 @@ plot_expr_heatmap(
   a factor; otherwise, they are assigned in the order groups first
   appear in the metadata column. Defaults to `NULL`; when `NULL`,
   `mosuite_palette` is used for `data.frame` dispatch and stored colors
-  are used for `multiOmicDataSet` dispatch.
+  are used for `multiOmicDataSet` dispatch. Matching names override only
+  those groups.
 
 - include_all_genes:
 

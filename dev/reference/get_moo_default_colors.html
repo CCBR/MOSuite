@@ -51,7 +51,12 @@ before the object class moved to MOObject.</p>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">get_moo_default_colors</span><span class="op">(</span><span class="va">moo</span>, <span class="va">colname</span>, palette <span class="op">=</span> <span class="va">mosuite_palette</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">get_moo_default_colors</span><span class="op">(</span></span>
+<span>  <span class="va">moo</span>,</span>
+<span>  <span class="va">colname</span>,</span>
+<span>  palette <span class="op">=</span> <span class="va">mosuite_palette</span>,</span>
+<span>  color_values <span class="op">=</span> <span class="cn">NULL</span></span>
+<span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -69,6 +74,11 @@ before the object class moved to MOObject.</p>
 <dt id="arg-palette">palette<a class="anchor" aria-label="anchor" href="#arg-palette"></a></dt>
 <dd><p>Character vector of colors to assign. Defaults to
 <code>mosuite_palette</code>.</p></dd>
+
+
+<dt id="arg-color-values">color_values<a class="anchor" aria-label="anchor" href="#arg-color-values"></a></dt>
+<dd><p>Optional color overrides. Matching group names override
+defaults; a positional palette is passed through unchanged.</p></dd>
 
 </dl></div>
     <div class="section level2">

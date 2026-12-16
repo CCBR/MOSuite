@@ -74,10 +74,10 @@ clean_raw_counts(
 - colors_for_plots:
 
   optional colors used when `group_colname` is supplied. If `NULL`,
-  colors are taken from `moo@analyses$colors[[group_colname]]`. Named
-  vectors are matched to group values; unnamed vectors follow group
-  order and are extended with MOSuite colors when too few colors are
-  supplied.
+  colors are taken from `moo@analyses$colors[[group_colname]]`. Matching
+  names override only those groups; other groups keep their default
+  colors. unnamed vectors follow group order and are extended with
+  MOSuite colors when too few colors are supplied.
 
 - cleanup_column_names:
 

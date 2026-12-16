@@ -45,8 +45,8 @@ Plot histogram for counts dataframe
   vector of colors as hex values or names recognized by R. Unnamed
   colors are assigned by factor level order when the grouping column is
   a factor; otherwise, they follow the order in which groups first
-  appear in the metadata column. Defaults to `NULL`; when `NULL`,
-  `mosuite_palette` is used.
+  appear in the metadata column. Matching names override only those
+  groups; other groups use `mosuite_palette`.
 
 - color_by_group:
 

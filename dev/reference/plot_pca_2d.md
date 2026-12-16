@@ -166,7 +166,8 @@ plot_pca_2d(
   a factor; otherwise, they follow the order in which groups first
   appear in the metadata column. Defaults to `NULL`; when `NULL`,
   `mosuite_palette` is used for `data.frame` dispatch and stored colors
-  are used for `multiOmicDataSet` dispatch.
+  are used for `multiOmicDataSet` dispatch. Matching names override only
+  those groups.
 
 - principal_components:
 

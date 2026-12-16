@@ -115,7 +115,7 @@ single-color bar fill.</p></dd>
 <dt id="arg-colors-for-plots">colors_for_plots<a class="anchor" aria-label="anchor" href="#arg-colors-for-plots"></a></dt>
 <dd><p>optional colors used when <code>group_colname</code> is supplied. If <code>NULL</code>, colors are taken from
 <code>moo@analyses$colors[[group_colname]]</code>.
-Named vectors are matched to group values;
+Matching names override only those groups; other groups keep their default colors.
 unnamed vectors follow group order and are extended with MOSuite colors when too few colors are supplied.</p></dd>
 
 

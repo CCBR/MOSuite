@@ -7,7 +7,12 @@ defaults.
 ## Usage
 
 ``` r
-get_moo_default_color_list(moo, colnames, palette = mosuite_palette)
+get_moo_default_color_list(
+  moo,
+  colnames,
+  palette = mosuite_palette,
+  color_values = NULL
+)
 ```
 
 ## Arguments
@@ -24,6 +29,11 @@ get_moo_default_color_list(moo, colnames, palette = mosuite_palette)
 
   Character vector of colors to assign. Defaults to `mosuite_palette`.
 
+- color_values:
+
+  Optional overrides, as a vector or a named list of vectors keyed by
+  metadata column.
+
 ## Value
 
-Named list of color vectors.
+Named list of color vectors, or the original vector if it is positional.
