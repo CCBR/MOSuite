@@ -5,18 +5,20 @@ on:
     inputs:
       docker_image_tag:
         description:
-          "Prerelease tag to apply to the built docker image (e.g. 'v0.3.0.9000' or
-          'v0.3.0-my-feature'). Must be a valid docker tag and must not match an
-          existing GitHub release tag. If not specified, it will be
-          determined from the DESCRIPTION file."
+          "Docker image tag (defaults to the DESCRIPTION version). To recover
+          a release build, enter its version explicitly and run from the
+          matching Git tag. Neither image may already have the version tag
+          on Docker Hub or GHCR. Manual builds never update latest."
         required: false
         default: ""
   release:
-    types: [published, released]
+    # Covers both stable releases and prereleases, including published drafts.
+    types: [published]
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # A recovery run must check for image tags after any active release build.
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
 
 env:
   CONTEXT: "./"
@@ -24,23 +26,21 @@ env:
 
 jobs:
   vars:
-    # Stable publications also emit "released"; run only that event for stable releases.
-    if: github.event_name != 'release' || github.event.action != 'published' || github.event.release.prerelease
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      packages: read
     outputs:
       version: ${{ steps.vars.outputs.version }}
       r_version: ${{ steps.vars.outputs.r_version }}
       date: ${{ steps.vars.outputs.date }}
     steps:
       - uses: actions/checkout@v7
-        with:
-          ref: ${{ github.ref_name }}
       - name: prepare variables
         id: vars
         env:
           EVENT_NAME: ${{ github.event_name }}
+          SOURCE_REF: ${{ github.ref }}
           REF_NAME: ${{ github.ref_name }}
           INPUT_TAG: ${{ inputs.docker_image_tag }}
           GH_TOKEN: ${{ github.token }}
@@ -62,10 +62,12 @@ jobs:
               echo "::error::'${version}' is reserved for release and cache images"
               exit 1
             fi
-            # don't let manual builds overwrite images published for a release
             if err="$(gh api "repos/${GH_REPO}/releases/tags/${version}" 2>&1 >/dev/null)"; then
-              echo "::error::'${version}' is an existing release tag; choose a different tag for manual builds"
-              exit 1
+              if [[ -z "${INPUT_TAG}" || "${SOURCE_REF}" != "refs/tags/${version}" ]]; then
+                echo "::error::To recover release '${version}', specify it explicitly and run from Git tag '${version}'"
+                exit 1
+              fi
+              echo "release_backfill=true" >> "$GITHUB_OUTPUT"
             elif [[ "${err}" != *"HTTP 404"* ]]; then
               echo "::error::Could not check whether '${version}' is a release tag: ${err}"
               exit 1
@@ -84,6 +86,52 @@ jobs:
           echo "r_version=${r_version}" >> "$GITHUB_OUTPUT"
 
           echo "date=$(date +"%Y-%m-%d")" >> "$GITHUB_OUTPUT"
+
+      - name: Check release image tags are absent
+        if: steps.vars.outputs.release_backfill == 'true'
+        shell: bash
+        env:
+          VERSION: ${{ steps.vars.outputs.version }}
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          check_absent() {
+            local registry="$1" token_url="$2" service="$3" repo="$4" credentials="$5"
+            local image="${registry}/${repo}:${VERSION}" token response status
+            local accept="application/vnd.oci.image.index.v1+json, application/vnd.oci.image.manifest.v1+json"
+            accept+=", application/vnd.docker.distribution.manifest.list.v2+json, application/vnd.docker.distribution.manifest.v2+json"
+            if ! token="$(curl -fsS --max-time 30 --get --user "${credentials}" \
+              --data-urlencode "service=${service}" --data-urlencode "scope=repository:${repo}:pull" \
+              "${token_url}" | jq -er '.token | strings | select(length > 0)')"; then
+              echo "::error::Could not get a registry token to check ${image}"
+              exit 1
+            fi
+            if ! response="$(curl -sS --max-time 30 -w '\n%{http_code}' \
+              -H "Authorization: Bearer ${token}" -H "Accept: ${accept}" \
+              "https://${registry}/v2/${repo}/manifests/${VERSION}")"; then
+              echo "::error::Could not check whether ${image} exists"
+              exit 1
+            fi
+            status="${response##*$'\n'}"
+            if [[ "${status}" == 200 ]]; then
+              echo "::error::${image} already exists; refusing to overwrite a release image"
+              exit 1
+            fi
+            if [[ "${status}" != 404 ]] || ! jq -e \
+              '.errors | length > 0 and all(.[]; .code == "MANIFEST_UNKNOWN" or .code == "NAME_UNKNOWN")' \
+              <<< "${response%$'\n'*}" >/dev/null; then
+              echo "::error::Could not confirm that ${image} is absent (HTTP ${status})"
+              exit 1
+            fi
+          }
+
+          for image in mosuite mosuite-minimal; do
+            check_absent registry-1.docker.io https://auth.docker.io/token registry.docker.io \
+              "${NAMESPACE}/${image}" "${DOCKERHUB_USERNAME}:${DOCKERHUB_TOKEN}"
+            check_absent ghcr.io https://ghcr.io/token ghcr.io \
+              "${GITHUB_REPOSITORY_OWNER,,}/${image}" "${GITHUB_ACTOR}:${GH_TOKEN}"
+          done
 
   build:
     needs: vars
@@ -108,15 +156,13 @@ jobs:
             runner: ubuntu-26.04-arm
     steps:
       - uses: actions/checkout@v7
-        with:
-          ref: ${{ github.ref_name }}
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v4
       - name: Login to DockerHub
         uses: docker/login-action@v4
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
       - name: Build and push by digest
         id: build
         uses: docker/build-push-action@v7
@@ -182,13 +228,13 @@ jobs:
           path: /tmp/digests
           pattern: digests.${{ matrix.image }}.*
           merge-multiple: true
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v4
       - name: Login to DockerHub
         uses: docker/login-action@v4
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
       - name: Login to ghcr
         uses: docker/login-action@v4
         with:
