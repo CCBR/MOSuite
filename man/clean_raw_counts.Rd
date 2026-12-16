@@ -45,7 +45,7 @@ single-color bar fill.}
 
 \item{colors_for_plots}{optional colors used when \code{group_colname} is supplied. If \code{NULL}, colors are taken from
 \code{moo@analyses$colors[[group_colname]]}.
-Named vectors are matched to group values;
+Matching names override only those groups; other groups keep their default colors.
 unnamed vectors follow group order and are extended with MOSuite colors when too few colors are supplied.}
 
 \item{cleanup_column_names}{Invalid raw counts column names can cause errors

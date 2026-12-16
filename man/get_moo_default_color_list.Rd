@@ -4,7 +4,12 @@
 \alias{get_moo_default_color_list}
 \title{Get constructor-style default colors for multiple multiOmicDataSet columns}
 \usage{
-get_moo_default_color_list(moo, colnames, palette = mosuite_palette)
+get_moo_default_color_list(
+  moo,
+  colnames,
+  palette = mosuite_palette,
+  color_values = NULL
+)
 }
 \arguments{
 \item{moo}{\code{multiOmicDataSet} object}
@@ -13,9 +18,12 @@ get_moo_default_color_list(moo, colnames, palette = mosuite_palette)
 
 \item{palette}{Character vector of colors to assign. Defaults to
 \code{mosuite_palette}.}
+
+\item{color_values}{Optional overrides, as a vector or a named list of
+vectors keyed by metadata column.}
 }
 \value{
-Named list of color vectors.
+Named list of color vectors, or the original vector if it is positional.
 }
 \description{
 Returns a named list of colors, one entry per requested column. Stored colors
