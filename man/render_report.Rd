@@ -29,6 +29,9 @@ current working directory. You can specify additional arguments to
 \code{quarto::quarto_render()} to customize the rendering process.
 }
 \details{
+The default template reports limma-voom and DESeq2 results for the same
+filtered counts and contrasts, with per-method plots and a side-by-side table.
+
 You can edit the copy of \code{report.qmd} in the current working directory to customize the report.
 }
 \examples{

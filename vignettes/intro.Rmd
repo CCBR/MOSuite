@@ -98,6 +98,9 @@ diff_compare |>
   summarize(logFC_correlation = cor(logFC_limma, logFC_deseq2))
 ```
 
+The default `render_report()` Quarto template runs both methods and includes
+their result tables and plots, followed by a side-by-side comparison by contrast.
+
 ## The multiOmicDataSet object structure
 
 ```{r str_moo}

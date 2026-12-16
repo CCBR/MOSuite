@@ -4,6 +4,7 @@
   - `filter_diff()`, `plot_volcano_summary()`, `plot_volcano_enhanced()`, and `plot_venn_diagram()` gain a `diff_method` argument to select which results to use.
   - New `combine_diff_results()` combines the shared estimates from multiple methods into a long or wide table for comparison.
   - `normalize_counts(norm_type = "deseq2")` stores DESeq2 median-of-ratios normalized counts in `moo@counts$norm$deseq2`.
+- Show limma-voom and DESeq2 results, plots, and a side-by-side comparison in the default Quarto report. (#136, @kelly-sovacool)
 
 ## MOSuite 0.5.1
 
