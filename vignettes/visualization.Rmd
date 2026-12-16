@@ -240,9 +240,15 @@ plot_read_depth(
   moo,
   count_type = "clean",
   group_colname = "Group",
-  color_values = c(A = "red", B = "green", C = "blue")
+  color_values = c(A = "red")
 )
 ```
+
+Matching names override the corresponding groups; here only `A` changes.
+Other groups keep their stored colors, or use the MOSuite palette when no
+color is stored. The `colors_for_plots` argument in workflows such as
+`normalize_counts()` works the same way. Unnamed vectors (and vectors with
+no matching group names) are treated as positional palettes.
 
 You can change the default colors in the multiOmicDataSet so that all plotting
 functions will use your chosen color palette.

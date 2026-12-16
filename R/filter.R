@@ -81,6 +81,7 @@
 #' @param number_of_histogram_legend_columns number of columns for the histogram legend
 #' @param colors_for_plots Optional colors for PCA/histogram/heatmap plots. If `NULL`, colors are taken from
 #'   `moo@analyses$colors[[group_colname]]`.
+#'   Matching names override only those groups; other groups keep their default colors.
 #'   Colors must either be names in `grDevices::colors()` or valid hex codes.
 #'   Unnamed colors are assigned by factor level order when the grouping column is a factor;
 #'   otherwise, they follow the order in which groups first appear in the metadata column. If more groups are present
@@ -204,15 +205,15 @@ filter_counts <- function(
   }
 
   if (isTRUE(print_plots) || isTRUE(save_plots)) {
-    default_group_colors <- get_moo_default_colors(
+    colors_for_plots <- get_moo_default_colors(
       moo = moo,
-      colname = group_colname
+      colname = group_colname,
+      color_values = colors_for_plots
     )
     default_label_colors <- get_moo_default_colors(
       moo = moo,
       colname = label_colname
     )
-    colors_for_plots <- colors_for_plots %||% default_group_colors
 
     if (isTRUE(color_histogram_by_group)) {
       colors_for_histogram <- colors_for_plots

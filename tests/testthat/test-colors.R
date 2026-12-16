@@ -110,6 +110,19 @@ test_that("resolve_plot_colors preserves named color mappings", {
   expect_equal(resolve_plot_colors(dat, "group", colors), colors)
 })
 
+test_that("a partial mapping only overrides matching groups", {
+  dat <- data.frame(group = c("B", "A", "C"))
+  expect_identical(
+    resolve_plot_colors(
+      dat,
+      "group",
+      c(A = "red", absent = "yellow"),
+      palette = c("black", "blue", "green")
+    ),
+    c(B = "black", A = "red", C = "green")
+  )
+})
+
 test_that("resolve_plot_colors names palettes by first observed category order", {
   dat <- data.frame(group = c("B", "A", "C", "A"))
   colors <- c("red", "blue", "green")
