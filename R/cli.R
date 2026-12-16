@@ -9,6 +9,15 @@ cli_exec <- function(clargs = commandArgs(trailingOnly = TRUE)) {
   return(invisible(cli_exec_impl(clargs)))
 }
 
+#' Internal implementation of CLI execution
+#'
+#' Parses command-line arguments and dispatches to the appropriate MOSuite
+#' function. Called by [cli_exec()].
+#'
+#' @param clargs character vector of command-line arguments.
+#'
+#' @return result of the dispatched MOSuite function call.
+#' @keywords internal
 cli_exec_impl <- function(clargs) {
   # check for tool called without arguments, or called with '--help'
   usage <- length(clargs) == 0 || clargs[1L] %in% c("help", "--help")
@@ -31,16 +40,19 @@ cli_exec_impl <- function(clargs) {
   # check for known function in MOSuite
   exports <- getNamespaceExports("MOSuite")
   if (!method %in% exports) {
-    return(cli_unknown(method, exports))
+    return(stop(cli_unknown(method, exports)))
   }
 
   # begin building call
   # if --json in arguments, call cli_from_json()
   if (any(stringr::str_detect(clargs, "^--json"))) {
-    args <- list(call(":::", as.symbol("MOSuite"), as.symbol("cli_from_json")), method = method)
+    f <- getExportedValue("MOSuite", "cli_from_json")
+    args <- list(f)
+    args$method <- method
   } else {
     # otherwise call the method directly
-    args <- list(call("::", as.symbol("MOSuite"), as.symbol(method)))
+    f <- getExportedValue("MOSuite", method)
+    args <- list(f)
   }
 
   for (clarg in clargs[-1L]) {
@@ -48,29 +60,41 @@ cli_exec_impl <- function(clargs) {
     if (grepl("^--no-", clarg)) {
       key <- substring(clarg, 6L)
       args[[key]] <- FALSE
-    } else if (grepl("^--[^=]+=", clarg)) { # convert '--param=value' flags
+    } else if (grepl("^--[^=]+=", clarg)) {
+      # convert '--param=value' flags
       index <- regexpr("=", clarg, fixed = TRUE)
       key <- substring(clarg, 3L, index - 1L)
       val <- substring(clarg, index + 1L)
       args[[key]] <- cli_parse(val)
-    } else if (grepl("^--", clarg)) { # convert '--flag' into a TRUE parameter
+    } else if (grepl("^--", clarg)) {
+      # convert '--flag' into a TRUE parameter
       key <- substring(clarg, 3L)
       args[[key]] <- TRUE
-    } else if (grepl("=", clarg, fixed = TRUE)) { # convert 'param=value' flags
+    } else if (grepl("=", clarg, fixed = TRUE)) {
+      # convert 'param=value' flags
       index <- regexpr("=", clarg, fixed = TRUE)
       key <- substring(clarg, 1L, index - 1L)
       val <- substring(clarg, index + 1L)
       args[[key]] <- cli_parse(val)
-    } else { # take other parameters as-is
+    } else {
+      # take other parameters as-is
       args[[length(args) + 1L]] <- cli_parse(clarg)
     }
   }
 
   # invoke method with parsed arguments
-  expr <- as.call(args)
-  return(eval(expr = expr, envir = globalenv()))
+  return(do.call(args[[1L]], args[-1L], envir = globalenv()))
 }
 
+#' Print CLI usage information
+#'
+#' Writes a usage summary for the `mosuite` command-line tool to a connection,
+#' typically `stderr()`.
+#'
+#' @param con connection to write usage text to. Defaults to `stderr()`.
+#'
+#' @return invisibly returns `NULL`.
+#' @keywords internal
 cli_usage <- function(con = stderr()) {
   usage <- "
 Usage: mosuite [function] [--json=path/to/args.json]
@@ -98,28 +122,58 @@ Main functions:
   return(writeLines(usage, con = con))
 }
 
+#' Print help for a CLI method
+#'
+#' Displays the R help page for the named MOSuite function in the `MOSuite`
+#' package.
+#'
+#' @param method name of the MOSuite function to show help for.
+#'
+#' @return result of `print(utils::help(...))`, invisibly.
+#' @keywords internal
 cli_help <- function(method) {
   return(print(utils::help(method, package = "MOSuite")))
 }
 
+#' Build an unknown-command error message
+#'
+#' Constructs an error message for an unrecognised CLI method name, optionally
+#' suggesting similar exported function names based on edit distance.
+#'
+#' @param method the unrecognised method name supplied by the user.
+#' @param exports character vector of exported function names from MOSuite.
+#'
+#' @return character string with the error message.
+#' @keywords internal
 cli_unknown <- function(method, exports) {
   # report unknown command
-  warning(glue::glue("MOSuite: {method} is not a known function."))
+  msg <- glue::glue("MOSuite: {method} is not a known function.")
 
   # check for similar commands
   distance <- c(utils::adist(method, exports))
   names(distance) <- exports
   n <- min(distance)
-  if (n > 2) {
-    return(1L)
+  if (n < 4) {
+    msg <- glue::glue(
+      msg,
+      "\n Did you mean {paste(shQuote(names(distance)[distance == n]), collapse = ' or ')}?"
+    )
   }
-
-  candidates <- names(distance)[distance == n]
-  fmt <- "did you mean %s?"
-  warning(fmt, paste(shQuote(candidates), collapse = " or "))
-  return(1L)
+  return(msg)
 }
 
+#' Parse a single CLI argument string
+#'
+#' Converts a raw CLI argument string to an R value. Logical-like strings
+#' (`"true"`, `"false"`, etc.) are returned as `TRUE`/`FALSE`. Other strings
+#' are parsed as R expressions; if the result is a language object, the
+#' original string is returned as-is.
+#'
+#' @param text character string to parse.
+#'
+#' @return parsed R value, or `text` unchanged if parsing yields a language
+#'   object.
+#' @keywords internal
 cli_parse <- function(text) {
   # handle logical-like values up-front
   if (text %in% c("true", "True", "TRUE")) {
@@ -149,7 +203,8 @@ cli_parse <- function(text) {
 #'
 cli_from_json <- function(method, json, debug = FALSE) {
   # begin building function call
-  fcn_args <- list(call("::", as.symbol("MOSuite"), as.symbol(method)))
+  f <- getExportedValue("MOSuite", method)
+  fcn_args <- list(f)
   # get function arguments from json
   json_args <- jsonlite::read_json(json)
 
@@ -157,19 +212,42 @@ cli_from_json <- function(method, json, debug = FALSE) {
   accepted_args <- formals(method, envir = getNamespace("MOSuite"))
   first_arg <- names(accepted_args)[1]
   if (stringr::str_detect(first_arg, "^moo")) {
-    assertthat::assert_that("moo_input_rds" %in% names(json_args),
-      msg = glue::glue("moo_input_rds must be included in the JSON because `{first_arg}` is required for {method}()")
+    assertthat::assert_that(
+      "moo_input_rds" %in% names(json_args),
+      msg = glue::glue(
+        "moo_input_rds must be included in the JSON because `{first_arg}` is required for {method}()"
+      )
     )
-    fcn_args[[first_arg]] <- readr::read_rds(json_args[["moo_input_rds"]])
+    input_obj <- if (identical(first_arg, "moo")) {
+      read_multiOmicDataSet(json_args[["moo_input_rds"]])
+    } else {
+      readr::read_rds(json_args[["moo_input_rds"]])
+    }
+    fcn_args[[first_arg]] <- input_obj
   }
   # all other json keys should be arguments for the method
-  # TODO convert lists to vectors
-  fcn_args <- c(fcn_args, json_args[!stringr::str_detect(names(json_args), "moo_.*_rds")])
+  json_args <- json_args |>
+    purrr::map(\(x) {
+      if (is.list(x)) {
+        return(unlist(x)) # convert lists to vectors
+      } else {
+        return(x)
+      }
+    })
+  fcn_args <- c(
+    fcn_args,
+    json_args[!stringr::str_detect(names(json_args), "moo_.*_rds")]
+  )
+
+  # construct call expression for debug (non-evaluated)
+  call_head <- call("::", as.symbol("MOSuite"), as.symbol(method))
+  call_expr <- as.call(c(list(call_head), fcn_args[-1L]))
 
   # invoke method with parsed arguments from json
-  expr <- as.call(fcn_args)
-  if (isFALSE(debug)) {
-    result <- eval(expr = expr, envir = globalenv())
+  if (isTRUE(debug)) {
+    return(invisible(call_expr))
+  } else {
+    result <- do.call(fcn_args[[1L]], fcn_args[-1L], envir = globalenv())
 
     # save result to output_rds
     if ("moo_output_rds" %in% names(json_args)) {
@@ -177,5 +255,5 @@ cli_from_json <- function(method, json, debug = FALSE) {
     }
   }
 
-  return(invisible(expr))
+  return(invisible(call_expr))
 }

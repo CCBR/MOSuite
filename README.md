@@ -1,7 +1,7 @@
 
 <!-- README.md is generated from README.Rmd. Please edit that file -->
 
-# MOSuite
+# MOSuite <a href="https://ccbr.github.io/MOSuite/"><img src="inst/extdata/logo/mosuite_logo_with_text.png" align="right" height="160" alt="MOSuite website" /></a>
 
 R package for differential multi-omics analysis
 
@@ -12,6 +12,8 @@ R package for differential multi-omics analysis
 [![CodeQL](https://github.com/CCBR/MOSuite/actions/workflows/github-code-scanning/codeql/badge.svg)](https://github.com/CCBR/MOSuite/actions/workflows/github-code-scanning/codeql)
 [![version](https://img.shields.io/github/v/release/ccbr/mosuite)](https://github.com/CCBR/MOSuite/releases/latest)
 [![docker](https://img.shields.io/docker/v/nciccbr/mosuite?logo=docker&label=docker&color=blue)](https://hub.docker.com/r/nciccbr/mosuite)
+[![GHCR](https://img.shields.io/badge/GHCR-mosuite-blue?logo=github)](https://github.com/CCBR/MOSuite/pkgs/container/mosuite)
+
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.16371580.svg)](https://doi.org/10.5281/zenodo.16371580)
 <!-- badges: end -->
 
@@ -36,14 +38,28 @@ remotes::install_github("CCBR/MOSuite", dependencies = TRUE)
 Or install a specific version:
 
 ``` r
-remotes::install_github("CCBR/MOSuite", dependencies = TRUE, ref = "v0.1.0")
+remotes::install_github("CCBR/MOSuite", dependencies = TRUE, ref = "v0.3.0")
 ```
 
 There is also a Docker container available at
-<https://hub.docker.com/r/nciccbr/mosuite>
+[dockerhub](https://hub.docker.com/r/nciccbr/mosuite) and
+[ghcr](https://ghcr.io/ccbr/mosuite) to use with your preferred
+container engine.
+
+The `mosuite` and `mosuite-minimal` GHCR packages are public and can be
+pulled anonymously.
+
+dockerhub:
 
 ``` sh
-singularity exec docker://nciccbr/mosuite:v0.2.0 R -s -e \
+apptainer exec docker://nciccbr/mosuite:v0.5.0 R -s -e \
+  'cat("MOSuite version:", installed.packages()["MOSuite",][["Version"]])'
+```
+
+ghcr:
+
+``` sh
+apptainer exec docker://ghcr.io/ccbr/mosuite:v0.5.0 R -s -e \
   'cat("MOSuite version:", installed.packages()["MOSuite",][["Version"]])'
 ```
 

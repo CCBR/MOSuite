@@ -1,15 +1,27 @@
 #' Clean Raw Counts
 #'
+#' This function checks the input raw counts matrix for common formatting problems with feature identifiers and sample
+#' names. If feature IDs contain multiple IDs separated by special characters (| - , or space) they will be split into
+#' multiple columns. If duplicate feature IDs are detected the counts are summed across duplicate feature ID rows
+#' within each sample. Invalid sample names will also be reported and can be automatically
+#' corrected. If your sample names are corrected here, be sure to make equivalent changes to your metadata table.
+#'
 #' @inheritParams filter_counts
 #' @inheritParams option_params
 #'
+#' @param group_colname sample metadata column used to color the read-depth plot. Leave blank to use the current
+#'   single-color bar fill.
+#' @param colors_for_plots optional colors used when `group_colname` is supplied. If `NULL`, colors are taken from
+#'   `moo@analyses$colors[[group_colname]]`.
+#'   Named vectors are matched to group values;
+#'   unnamed vectors follow group order and are extended with MOSuite colors when too few colors are supplied.
 #' @param cleanup_column_names Invalid raw counts column names can cause errors
 #'   in the downstream analysis. If this is `TRUE`, any invalid column names
 #'   will be automatically altered to a correct format. These format changes
 #'   will include adding an "X" as the first character in any column name that
 #'   began with a numeral and replacing some special characters ("-,:. ") with
 #'   underscores ("_"). Invalid sample names and any changes made will be
-#'   detailed in the template log.
+#'   detailed.
 #' @param split_gene_name If `TRUE`, split the gene name column by any of these special characters: `,|_-:`
 #' @param aggregate_rows_with_duplicate_gene_names If a Feature ID (from the
 #'   "Cleanup Column Names" parameter above) is found to be duplicated on
@@ -39,23 +51,29 @@
 #'   as.data.frame(nidap_sample_metadata),
 #'   as.data.frame(nidap_raw_counts),
 #'   sample_id_colname = "Sample",
-#' ) %>%
+#' ) |>
 #'   clean_raw_counts(sample_id_colname = "Sample", feature_id_colname = "GeneName")
 #' head(moo@counts$clean)
 #' @family moo methods
-clean_raw_counts <- function(moo,
-                             count_type = "raw",
-                             sample_id_colname = NULL,
-                             feature_id_colname = NULL,
-                             samples_to_rename = c(""),
-                             cleanup_column_names = TRUE,
-                             split_gene_name = TRUE,
-                             aggregate_rows_with_duplicate_gene_names = TRUE,
-                             gene_name_column_to_use_for_collapsing_duplicates = "",
-                             print_plots = options::opt("print_plots"),
-                             save_plots = options::opt("save_plots")) {
-  counts_dat <- moo@counts[[count_type]] %>% as.data.frame()
-  sample_metadata <- moo@sample_meta %>% as.data.frame()
+#' @family main analysis
+clean_raw_counts <- function(
+  moo,
+  count_type = "raw",
+  sample_id_colname = NULL,
+  feature_id_colname = NULL,
+  samples_to_rename = "",
+  group_colname = "",
+  colors_for_plots = NULL,
+  cleanup_column_names = TRUE,
+  split_gene_name = TRUE,
+  aggregate_rows_with_duplicate_gene_names = TRUE,
+  gene_name_column_to_use_for_collapsing_duplicates = "",
+  print_plots = options::opt("print_plots"),
+  save_plots = options::opt("save_plots"),
+  plots_subdir = "clean"
+) {
+  counts_dat <- moo@counts[[count_type]] |> as.data.frame()
+  sample_metadata <- moo@sample_meta |> as.data.frame()
 
   if (is.null(sample_id_colname)) {
     sample_id_colname <- colnames(sample_metadata)[1]
@@ -65,10 +83,20 @@ clean_raw_counts <- function(moo,
   }
   # Sample Read Counts Plot
   if (isTRUE(print_plots) || isTRUE(save_plots)) {
-    read_plot <- plot_read_depth(counts_dat)
+    default_group_colors <- get_moo_default_colors(
+      moo = moo,
+      colname = group_colname
+    )
+    read_plot <- plot_read_depth(
+      counts_dat,
+      sample_metadata = sample_metadata,
+      sample_id_colname = sample_id_colname,
+      group_colname = group_colname,
+      color_values = colors_for_plots %||% default_group_colors
+    )
     print_or_save_plot(
       read_plot,
-      filename = "clean/read_depth.png",
+      filename = file.path(plots_subdir, "read_depth.png"),
       print_plots = print_plots,
       save_plots = save_plots
     )
@@ -92,8 +120,11 @@ clean_raw_counts <- function(moo,
     if (length(cl2[(cl2) != colnames(counts_dat)]) > 0) {
       message(
         glue::glue(
-          "Columns had special characters relpaced with underscore: ",
-          glue::glue_collapse(colnames(counts_dat)[(colnames(counts_dat)) != cl2], sep = ", ")
+          "Columns had special characters replaced with underscore: ",
+          glue::glue_collapse(
+            colnames(counts_dat)[(colnames(counts_dat)) != cl2],
+            sep = ", "
+          )
         )
       )
       colnames(counts_dat) <- cl2
@@ -111,7 +142,12 @@ clean_raw_counts <- function(moo,
       message(
         paste(
           "Error: The following counts matrix column names are not valid:",
-          paste(colnames(counts_dat)[make.names(colnames(counts_dat)) != colnames(counts_dat)], collapse = ", "),
+          paste(
+            colnames(counts_dat)[
+              make.names(colnames(counts_dat)) != colnames(counts_dat)
+            ],
+            collapse = ", "
+          ),
           "Likely causes are columns starting with numbers or other special characters eg spaces.",
           .sep = "\n"
         )
@@ -121,14 +157,20 @@ clean_raw_counts <- function(moo,
     if (sum(grepl("-", colnames(counts_dat))) != 0) {
       message(paste(
         "The sample names cannot contain dashes:",
-        paste(colnames(counts_dat)[grepl("-", colnames(counts_dat))], collapse = ", ")
+        paste(
+          colnames(counts_dat)[grepl("-", colnames(counts_dat))],
+          collapse = ", "
+        )
       ))
     }
   }
   ### PH: END Clean up Sample Name columns
 
   # Split Ensemble + Gene name
-  counts_dat <- separate_gene_meta_columns(counts_dat, split_gene_name = split_gene_name)
+  counts_dat <- separate_gene_meta_columns(
+    counts_dat,
+    split_gene_name = split_gene_name
+  )
 
   # Aggregate duplicate gene names
   counts_dat <- aggregate_duplicate_gene_names(
@@ -139,6 +181,50 @@ clean_raw_counts <- function(moo,
   )
 
   moo@counts[["clean"]] <- counts_dat
+  if (isTRUE(print_plots) || isTRUE(save_plots)) {
+    # CPM histogram after cleaning
+    #
+    # This QC plot is built from the cleaned count table after sample renaming,
+    # column cleanup, gene-name splitting, and duplicate aggregation. CPM is
+    # calculated first so library-size differences are accounted for, then genes
+    # with zero counts in every sample are removed from the plotted CPM table.
+    # When group_colname is supplied, the histogram is colored by that sample
+    # metadata group. The CPM calculation is plot-only here; it does not replace
+    # the raw or cleaned count slots used by downstream workflow steps.
+    cpm_feature_id_colname <- colnames(counts_dat)[1]
+    sample_colnames <- colnames(counts_dat)[
+      vapply(counts_dat, is.numeric, logical(1))
+    ]
+    color_cpm_histogram_by_group <- !is.null(group_colname) &&
+      nzchar(trimws(group_colname))
+    cpm_counts_dat <- calc_cpm_df(
+      counts_dat[, c(cpm_feature_id_colname, sample_colnames), drop = FALSE],
+      feature_id_colname = cpm_feature_id_colname
+    )
+    cpm_counts_dat <- cpm_counts_dat[
+      rowSums(cpm_counts_dat[, sample_colnames, drop = FALSE] != 0) > 0,
+      ,
+      drop = FALSE
+    ]
+    cpm_hist_plot <- plot_histogram(
+      cpm_counts_dat,
+      sample_metadata = sample_metadata,
+      sample_id_colname = sample_id_colname,
+      feature_id_colname = cpm_feature_id_colname,
+      group_colname = group_colname,
+      color_values = colors_for_plots %||% default_group_colors,
+      color_by_group = color_cpm_histogram_by_group,
+      x_axis_label = "CPM",
+      use_log2_x_axis = TRUE
+    ) +
+      ggplot2::labs(caption = "CPM counts")
+    print_or_save_plot(
+      cpm_hist_plot,
+      filename = file.path(plots_subdir, "cpm_histogram.png"),
+      print_plots = print_plots,
+      save_plots = save_plots
+    )
+  }
   return(moo)
 }
 
@@ -179,7 +265,11 @@ separate_gene_meta_columns <- function(counts_dat, split_gene_name = TRUE) {
   out_colname <- feature_id_colname
 
   if (split_gene_name == TRUE) {
-    Ensembl_ID <- stringr::str_split_fixed(counts_dat[, feature_id_colname], "_|-|:|\\|", n = 2) %>%
+    Ensembl_ID <- stringr::str_split_fixed(
+      counts_dat[, feature_id_colname],
+      "_|-|:|\\|",
+      n = 2
+    ) |>
       data.frame()
     EnsCol <- apply(Ensembl_ID, c(1, 2), function(x) {
       return(grepl("^ENS[A-Z]+[0-9]+", x))
@@ -190,31 +280,52 @@ separate_gene_meta_columns <- function(counts_dat, split_gene_name = TRUE) {
         "\nNot able to identify multiple id's in {feature_id_colname}"
       ))
       # colnames(df)[colnames(df)%in%clm]=gene_col
-      colnames(counts_dat)[colnames(counts_dat) %in% feature_id_colname] <- out_colname
+      colnames(counts_dat)[
+        colnames(counts_dat) %in% feature_id_colname
+      ] <- out_colname
     } else {
       ## at least one column must have all ensemble ids found in EnsCol
-      if (any(
-        nrow(EnsCol[EnsCol[, 1] == TRUE, ]) == nrow(Ensembl_ID),
-        nrow(EnsCol[EnsCol[, 2] == TRUE, ]) == nrow(Ensembl_ID)
-      )) {
+      if (
+        any(
+          nrow(EnsCol[EnsCol[, 1] == TRUE, ]) == nrow(Ensembl_ID),
+          nrow(EnsCol[EnsCol[, 2] == TRUE, ]) == nrow(Ensembl_ID)
+        )
+      ) {
         colnames(Ensembl_ID)[colSums(EnsCol) != nrow(Ensembl_ID)] <- out_colname
 
         ## check if Ensmble column has version information
-        if (grepl("^ENS[A-Z]+[0-9]+\\.[0-9]+$", Ensembl_ID[, colSums(EnsCol) == nrow(Ensembl_ID)]) %>%
-          sum() == nrow(Ensembl_ID)) {
-          colnames(Ensembl_ID)[colSums(EnsCol) == nrow(Ensembl_ID)] <- "Ensembl_ID_version"
-          Ensembl_ID$Ensembl_ID <- strip_ensembl_version(Ensembl_ID$Ensembl_ID_version)
+        if (
+          grepl(
+            "^ENS[A-Z]+[0-9]+\\.[0-9]+$",
+            Ensembl_ID[, colSums(EnsCol) == nrow(Ensembl_ID)]
+          ) |>
+            sum() ==
+            nrow(Ensembl_ID)
+        ) {
+          colnames(Ensembl_ID)[
+            colSums(EnsCol) == nrow(Ensembl_ID)
+          ] <- "Ensembl_ID_version"
+          Ensembl_ID$Ensembl_ID <- strip_ensembl_version(
+            Ensembl_ID$Ensembl_ID_version
+          )
         } else {
-          colnames(Ensembl_ID)[colSums(EnsCol) == nrow(Ensembl_ID)] <- "Ensembl_ID"
+          colnames(Ensembl_ID)[
+            colSums(EnsCol) == nrow(Ensembl_ID)
+          ] <- "Ensembl_ID"
         }
       } else {
         colnames(Ensembl_ID) <- c("Feature_id_1", "Feature_id_2")
         message("Could not determine ID formats from split feature ID column")
       }
-      counts_dat <- cbind(Ensembl_ID, counts_dat[, !colnames(counts_dat) %in% feature_id_colname])
+      counts_dat <- cbind(
+        Ensembl_ID,
+        counts_dat[, !colnames(counts_dat) %in% feature_id_colname]
+      )
     }
   } else {
-    colnames(counts_dat)[colnames(counts_dat) %in% feature_id_colname] <- out_colname
+    colnames(counts_dat)[
+      colnames(counts_dat) %in% feature_id_colname
+    ] <- out_colname
   }
   return(counts_dat)
 }
@@ -226,21 +337,27 @@ separate_gene_meta_columns <- function(counts_dat, split_gene_name = TRUE) {
 #'
 #' @returns data frame with columns separated if possible
 #' @keywords internal
-aggregate_duplicate_gene_names <- function(counts_dat,
-                                           gene_name_column_to_use_for_collapsing_duplicates,
-                                           aggregate_rows_with_duplicate_gene_names,
-                                           split_gene_name) {
+aggregate_duplicate_gene_names <- function(
+  counts_dat,
+  gene_name_column_to_use_for_collapsing_duplicates,
+  aggregate_rows_with_duplicate_gene_names,
+  split_gene_name
+) {
   ##################################
   ## If duplicate gene, aggregate information to single row
   ##################################
 
   feature_id_colname <- colnames(counts_dat)[1]
+  dfout <- counts_dat
 
   ## If user uses "Feature ID" column then switch to empty for appropriate behavior based on other parameters
   if (gene_name_column_to_use_for_collapsing_duplicates == feature_id_colname) {
     gene_name_column_to_use_for_collapsing_duplicates <- ""
   }
-  if (gene_name_column_to_use_for_collapsing_duplicates == "" && ("Feature_id_1" %in% colnames(counts_dat)) == FALSE) {
+  if (
+    gene_name_column_to_use_for_collapsing_duplicates == "" &&
+      ("Feature_id_1" %in% colnames(counts_dat)) == FALSE
+  ) {
     gene_name_column_to_use_for_collapsing_duplicates <- feature_id_colname
   }
 
@@ -249,10 +366,12 @@ aggregate_duplicate_gene_names <- function(counts_dat,
   nums <- names(nums[nums])
   message(paste(
     "Columns that can be used to aggregate gene information",
-    paste(counts_dat[, !names(counts_dat) %in% nums, drop = FALSE] %>%
-      colnames(), sep = ", ")
+    paste(
+      counts_dat[, !names(counts_dat) %in% nums, drop = FALSE] |>
+        colnames(),
+      sep = ", "
+    )
   ))
-
 
   ##########
   ## This section will Print duplicate row names when Aggregation column is not Specified.
@@ -272,25 +391,41 @@ aggregate_duplicate_gene_names <- function(counts_dat,
       ## if Gene Name column is split then select Column Names generated from "Split Ensemble + Gene name" Raw If
       ## Feature_id_1 is generated it means that "Split Ensemble + Gene name" could not recognize Gene name format
       ## (EnsembleID or GeneName) and so default is to identify duplicicates in Feature_id_1 column
-    } else if (split_gene_name == TRUE && grepl("Feature_id_1", colnames(counts_dat)) == FALSE) {
+    } else if (
+      split_gene_name == TRUE &&
+        grepl("Feature_id_1", colnames(counts_dat)) == FALSE
+    ) {
       x <- counts_dat[
-        duplicated(counts_dat[, gene_name_column_to_use_for_collapsing_duplicates]),
+        duplicated(counts_dat[,
+          gene_name_column_to_use_for_collapsing_duplicates
+        ]),
         gene_name_column_to_use_for_collapsing_duplicates
-      ] %>%
-        unique() %>%
-        as.character() %>%
+      ] |>
+        unique() |>
+        as.character() |>
         glue::glue_collapse(sep = ", ")
-      message(glue::glue("genes with duplicate IDs in {feature_id_colname}: {x}"))
-    } else if (split_gene_name == TRUE && grepl("Feature_id_1", colnames(counts_dat)) == TRUE) {
-      x <- counts_dat[duplicated(counts_dat[, "Feature_id_1"]), "Feature_id_1"] %>%
-        unique() %>%
-        as.character() %>%
+      message(glue::glue(
+        "genes with duplicate IDs in {feature_id_colname}: {x}"
+      ))
+    } else if (
+      split_gene_name == TRUE &&
+        grepl("Feature_id_1", colnames(counts_dat)) == TRUE
+    ) {
+      x <- counts_dat[
+        duplicated(counts_dat[, "Feature_id_1"]),
+        "Feature_id_1"
+      ] |>
+        unique() |>
+        as.character() |>
         glue::glue_collapse(sep = ", ")
       message(glue::glue("genes with duplicate IDs in {Feature_id_1}: {x}"))
 
-      x <- counts_dat[duplicated(counts_dat[, "Feature_id_2"]), "Feature_id_2"] %>%
-        unique() %>%
-        as.character() %>%
+      x <- counts_dat[
+        duplicated(counts_dat[, "Feature_id_2"]),
+        "Feature_id_2"
+      ] |>
+        unique() |>
+        as.character() |>
         glue::glue_collapse(sep = ", ")
       message(glue::glue("genes with duplicate IDs in {Feature_id_2}: {x}"))
     }
@@ -309,27 +444,38 @@ aggregate_duplicate_gene_names <- function(counts_dat,
       )
     )
 
-    if (sum(duplicated(counts_dat[, gene_name_column_to_use_for_collapsing_duplicates])) != 0) {
-      x <- counts_dat[
-        duplicated(counts_dat[, gene_name_column_to_use_for_collapsing_duplicates]),
+    if (
+      sum(duplicated(counts_dat[,
         gene_name_column_to_use_for_collapsing_duplicates
-      ] %>%
-        as.character() %>%
-        unique() %>%
+      ])) !=
+        0
+    ) {
+      x <- counts_dat[
+        duplicated(counts_dat[,
+          gene_name_column_to_use_for_collapsing_duplicates
+        ]),
+        gene_name_column_to_use_for_collapsing_duplicates
+      ] |>
+        as.character() |>
+        unique() |>
         glue::glue_collapse(sep = ", ")
       message(glue::glue("Duplicate IDs: {x}"))
 
       dfagg <- counts_dat[, c(
         gene_name_column_to_use_for_collapsing_duplicates,
         nums
-      )] %>%
-        dplyr::group_by_at(gene_name_column_to_use_for_collapsing_duplicates) %>%
+      )] |>
+        dplyr::group_by_at(
+          gene_name_column_to_use_for_collapsing_duplicates
+        ) |>
         dplyr::summarise_all(sum)
 
       if (ncol(counts_dat[, !names(counts_dat) %in% nums, drop = FALSE]) > 1) {
         ## collapse non-numeric columns
-        dfagg2 <- counts_dat[, !names(counts_dat) %in% nums] %>%
-          dplyr::group_by_at(gene_name_column_to_use_for_collapsing_duplicates) %>%
+        dfagg2 <- counts_dat[, !names(counts_dat) %in% nums] |>
+          dplyr::group_by_at(
+            gene_name_column_to_use_for_collapsing_duplicates
+          ) |>
           dplyr::summarise_all(paste, collapse = ",")
 
         dfagg <- merge(
@@ -337,7 +483,8 @@ aggregate_duplicate_gene_names <- function(counts_dat,
           dfagg,
           by = eval(gene_name_column_to_use_for_collapsing_duplicates),
           sort = FALSE
-        ) %>% as.data.frame()
+        ) |>
+          as.data.frame()
       }
       dfout <- dfagg
       message(glue::glue("Number of rows after Collapse: {nrow(dfout)}"))
@@ -356,10 +503,12 @@ aggregate_duplicate_gene_names <- function(counts_dat,
           "Duplicate IDs in {gene_name_column_to_use_for_collapsing_duplicates} Column:",
           glue::glue_collapse(
             counts_dat[
-              duplicated(counts_dat[, gene_name_column_to_use_for_collapsing_duplicates]),
+              duplicated(counts_dat[,
+                gene_name_column_to_use_for_collapsing_duplicates
+              ]),
               gene_name_column_to_use_for_collapsing_duplicates
-            ] %>%
-              as.character() %>%
+            ] |>
+              as.character() |>
               unique(),
             sep = ", "
           ),
@@ -373,5 +522,5 @@ aggregate_duplicate_gene_names <- function(counts_dat,
     )
   }
 
-  return(counts_dat)
+  return(dfout)
 }

@@ -10,7 +10,7 @@ filter_counts(
   feature_id_colname = NULL,
   sample_id_colname = NULL,
   group_colname = "Group",
-  label_colname = NULL,
+  label_colname = "Label",
   samples_to_include = NULL,
   minimum_count_value_to_be_considered_nonzero = 8,
   minimum_number_of_samples_with_nonzero_counts_in_total = 7,
@@ -20,20 +20,21 @@ filter_counts(
   principal_component_on_x_axis = 1,
   principal_component_on_y_axis = 2,
   legend_position_for_pca = "top",
-  point_size_for_pca = 1,
+  point_size_for_pca = 5,
   add_label_to_pca = TRUE,
   label_font_size = 3,
   label_offset_y_ = 2,
   label_offset_x_ = 2,
   samples_to_rename = c(""),
-  color_histogram_by_group = FALSE,
+  color_histogram_by_group = TRUE,
   set_min_max_for_x_axis_for_histogram = FALSE,
   minimum_for_x_axis_for_histogram = -1,
   maximum_for_x_axis_for_histogram = 1,
   legend_position_for_histogram = "top",
-  legend_font_size_for_histogram = 10,
+  legend_font_size_for_histogram = NULL,
   number_of_histogram_legend_columns = 6,
   colors_for_plots = NULL,
+  plot_corr_matrix_heatmap = TRUE,
   print_plots = options::opt("print_plots"),
   save_plots = options::opt("save_plots"),
   interactive_plots = FALSE,
@@ -59,21 +60,24 @@ column showing to which experimental treatments each sample belongs (e.g. WildTy
 Before, After, etc.).}
 
 \item{label_colname}{The column from the sample metadata containing the sample labels as you wish them to appear in
-the plots produced by this template. This can be the same Sample Names Column. However, you may desire different
-labels to display on your figure (e.g. shorter labels are sometimes preferred on plots). In that case, select the
-column with your preferred Labels here. The selected column should contain unique names for each sample. (Default:
-\code{NULL} -- \code{sample_id_colname} will be used.)}
+heatmap and PCA figures. This can be the same Sample Names Column. However, you may desire different labels to
+display on your figures (e.g. shorter labels are sometimes preferred on plots). In that case, select the column with
+your preferred Labels here. The selected column should contain unique names for each sample. Use \code{add_label_to_pca}
+to control whether these labels are displayed on the PCA plot.}
 
 \item{samples_to_include}{Which samples would you like to include? Usually, you will choose all sample columns, or
 you could choose to remove certain samples. Samples excluded here will be removed in this step and from further
 analysis downstream of this step. (Default: \code{NULL} - all sample IDs in \code{moo@sample_meta} will be used.)}
 
-\item{minimum_count_value_to_be_considered_nonzero}{Minimum count value to be considered non-zero for a sample}
+\item{minimum_count_value_to_be_considered_nonzero}{Minimum value in the selected filtering table required for a
+sample to be considered nonzero. If \code{use_cpm_counts_to_filter} is \code{TRUE}, this threshold is applied to CPM values.
+If \code{use_cpm_counts_to_filter} is \code{FALSE}, this threshold is applied directly to the selected \code{count_type} table.}
 
-\item{minimum_number_of_samples_with_nonzero_counts_in_total}{Minimum number of samples (total) with non-zero counts}
+\item{minimum_number_of_samples_with_nonzero_counts_in_total}{Minimum number of samples in total that must meet the
+\code{minimum_count_value_to_be_considered_nonzero} threshold for a feature to be kept.}
 
 \item{minimum_number_of_samples_with_nonzero_counts_in_a_group}{Only keeps genes that have at least this number of
-samples with nonzero CPM counts in at least one group}
+samples meeting the threshold in at least one group}
 
 \item{use_cpm_counts_to_filter}{If no transformation has been been performed on counts matrix (eg Raw Counts) set to
 TRUE. If TRUE counts will be transformed to CPM and filtered based on given criteria. If gene counts matrix has
@@ -82,7 +86,7 @@ transformation will be applied and features will be filtered as is. For RNAseq d
 transformed to CPM in order to properly filter.}
 
 \item{use_group_based_filtering}{If TRUE, only keeps features (e.g. genes) that have at least a certain number of
-samples with nonzero CPM counts in at least one group}
+samples passing the threshold in at least one group}
 
 \item{principal_component_on_x_axis}{The principal component to plot on the x-axis for the PCA plot. Choices include
 1, 2, 3, ... (default: 1)}
@@ -94,7 +98,8 @@ samples with nonzero CPM counts in at least one group}
 
 \item{point_size_for_pca}{geom point size for the PCA plot}
 
-\item{add_label_to_pca}{label points on the PCA plot}
+\item{add_label_to_pca}{If \code{TRUE}, display labels from \code{label_colname} on PCA points. If \code{FALSE}, the PCA plot uses
+unlabeled points while heatmap labels still use \code{label_colname}.}
 
 \item{label_font_size}{label font size for the PCA plot}
 
@@ -108,7 +113,7 @@ renaming. Use the following format to describe which old name (in your sample me
 which new name: old_name: new_name}
 
 \item{color_histogram_by_group}{Set to FALSE to label histogram by Sample Names, or set to TRUE to label histogram by
-the column you select in the "Group Column Used to Color Histogram" parameter (below). Default is FALSE.}
+the column you select in the "Group Column Used to Color Histogram" parameter (below). Default is TRUE.}
 
 \item{set_min_max_for_x_axis_for_histogram}{whether to set min/max value for histogram x-axis}
 
@@ -119,22 +124,33 @@ the column you select in the "Group Column Used to Color Histogram" parameter (b
 \item{legend_position_for_histogram}{legend position for the histogram plot. consider setting to 'none' for a large
 number of samples.}
 
-\item{legend_font_size_for_histogram}{legend font size for the histogram plot}
+\item{legend_font_size_for_histogram}{legend font size for the histogram plot.
+If \code{NULL}, the size is scaled automatically.}
 
 \item{number_of_histogram_legend_columns}{number of columns for the histogram legend}
 
-\item{colors_for_plots}{Colors for the PCA and histogram will be picked, in order, from this list. If you have >12
-samples or groups, program will choose from a wide range of random colors}
+\item{colors_for_plots}{Optional colors for PCA/histogram/heatmap plots. If \code{NULL}, colors are taken from
+\code{moo@analyses$colors[[group_colname]]}.
+Colors must either be names in \code{grDevices::colors()} or valid hex codes.
+Unnamed colors are assigned by factor level order when the grouping column is a factor;
+otherwise, they follow the order in which groups first appear in the metadata column. If more groups are present
+than colors provided,
+supplied colors are used first and additional colors are generated from the selected palette for the remaining
+groups; random colors are used only if that palette returns fewer colors than the number of groups.}
+
+\item{plot_corr_matrix_heatmap}{Datasets with a large number of samples may be too large to create a correlation
+matrix heatmap. If this function takes longer than 5 minutes to run, Set to \code{FALSE} and the correlation matrix will
+not be be created. Default is \code{TRUE}.}
 
 \item{print_plots}{Whether to print plots during analysis (Defaults to \code{FALSE}, overwritable using option 'moo_print_plots' or environment variable 'MOO_PRINT_PLOTS')}
 
-\item{save_plots}{Whether to save plots to files during analysis (Defaults to \code{FALSE}, overwritable using option 'moo_save_plots' or environment variable 'MOO_SAVE_PLOTS')}
+\item{save_plots}{Whether to save plots to files during analysis (Defaults to \code{TRUE}, overwritable using option 'moo_save_plots' or environment variable 'MOO_SAVE_PLOTS')}
 
 \item{interactive_plots}{set to TRUE to make PCA and Histogram plots interactive with \code{plotly}, allowing you to hover
 your mouse over a point or line to view sample information. The similarity heat map will not display if this toggle
-is set to TRUE. Default is FALSE.}
+is set to \code{TRUE}. Default is \code{FALSE}.}
 
-\item{plots_subdir}{subdirectory in where plots will be saved if \code{save_plots} is \code{TRUE}}
+\item{plots_subdir}{subdirectory in \verb{figures/} where plots will be saved if \code{save_plots} is \code{TRUE}}
 }
 \value{
 \code{multiOmicDataSet} with filtered counts
@@ -165,7 +181,7 @@ moo <- create_multiOmicDataSet_from_dataframes(
   as.data.frame(nidap_clean_raw_counts),
   sample_id_colname = "Sample",
   feature_id_colname = "Gene"
-) \%>\%
+) |>
   filter_counts(
     count_type = "raw"
   )
@@ -173,18 +189,34 @@ head(moo@counts$filt)
 
 }
 \seealso{
-Other moo methods: 
-\code{\link{batch_correct_counts}()},
-\code{\link{clean_raw_counts}()},
-\code{\link{diff_counts}()},
-\code{\link{filter_diff}()},
-\code{\link{normalize_counts}()},
-\code{\link{plot_corr_heatmap}()},
-\code{\link{plot_expr_heatmap}()},
-\code{\link{plot_histogram}()},
-\code{\link{plot_pca}()},
-\code{\link{plot_read_depth}()},
-\code{\link{run_deseq}()},
-\code{\link{set_color_pal}()}
+Other moo methods:
+\code{\link[=batch_correct_counts]{batch_correct_counts()}},
+\code{\link[=calc_cpm]{calc_cpm()}},
+\code{\link[=clean_raw_counts]{clean_raw_counts()}},
+\code{\link[=diff_counts]{diff_counts()}},
+\code{\link[=extract_counts]{extract_counts()}},
+\code{\link[=filter_diff]{filter_diff()}},
+\code{\link[=normalize_counts]{normalize_counts()}},
+\code{\link[=plot_corr_heatmap]{plot_corr_heatmap()}},
+\code{\link[=plot_expr_heatmap]{plot_expr_heatmap()}},
+\code{\link[=plot_histogram]{plot_histogram()}},
+\code{\link[=plot_pca]{plot_pca()}},
+\code{\link[=plot_pca_2d]{plot_pca_2d()}},
+\code{\link[=plot_pca_3d]{plot_pca_3d()}},
+\code{\link[=plot_read_depth]{plot_read_depth()}},
+\code{\link[=plot_venn_diagram]{plot_venn_diagram()}},
+\code{\link[=plot_volcano_enhanced]{plot_volcano_enhanced()}},
+\code{\link[=plot_volcano_summary]{plot_volcano_summary()}},
+\code{\link[=run_deseq2]{run_deseq2()}},
+\code{\link[=set_color_pal]{set_color_pal()}},
+\code{\link[=set_default_colors]{set_default_colors()}}
+
+Other main analysis:
+\code{\link[=batch_correct_counts]{batch_correct_counts()}},
+\code{\link[=clean_raw_counts]{clean_raw_counts()}},
+\code{\link[=diff_counts]{diff_counts()}},
+\code{\link[=filter_diff]{filter_diff()}},
+\code{\link[=normalize_counts]{normalize_counts()}}
 }
+\concept{main analysis}
 \concept{moo methods}

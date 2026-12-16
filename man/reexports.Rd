@@ -3,22 +3,17 @@
 \docType{import}
 \name{reexports}
 \alias{reexports}
-\alias{\%>\%}
-\alias{\%<>\%}
 \alias{:=}
 \alias{!!}
 \alias{.data}
-\title{dplyr pipe}
+\alias{\%||\%}
+\title{Objects exported from other packages}
 \keyword{internal}
 \description{
 These objects are imported from other packages. Follow the links
 below to see their documentation.
 
 \describe{
-  \item{dplyr}{\code{\link[dplyr:reexports]{\%>\%}}}
-
-  \item{magrittr}{\code{\link[magrittr:compound]{\%<>\%}}}
-
-  \item{rlang}{\code{\link[rlang:dyn-dots]{:=}}, \code{\link[rlang:injection-operator]{!!}}, \code{\link[rlang:dot-data]{.data}}}
+  \item{rlang}{\code{\link[rlang::=]{:=()}}, \code{\link[rlang:!!]{!!()}}, \code{\link[rlang:.data]{.data}}, \code{\link[rlang:\%||\%]{\%||\%}}}
 }}
 

@@ -19,27 +19,22 @@ for a 3D pca with plotly. (Default: \code{c(1,2)})}
 PCA plot (2D or 3D depending on the number of \code{principal_components})
 }
 \description{
-The first argument can be a \code{multiOmicDataset} object (\code{moo}) or a \code{data.frame} containing counts.
-For a \code{moo}, choose which counts slot to use with \code{count_type} & (optionally) \code{sub_count_type}.
-For a \code{data.frame}, you must also set \code{sample_metadata}.
-All other arguments are optional.
+Perform and plot a Principal Components Analysis
 }
 \details{
+PCA is sensitive to feature scale. For raw, cleaned, filtered, or CPM-like count data, setting
+\code{log_transform = TRUE} compresses high-count features before PCA so ordination is less dominated by abundance
+differences. Do not enable this for already normalized/log-scale data, such as voom/logCPM \code{norm} counts or
+batch-corrected normalized counts, because that would apply a second log transform. The default PCA transform uses
+the original MOSuite PCA scaling, \code{log(x + 0.5)}.
+
 See the low-level function docs for additional arguments
 depending on whether you're plotting 2 or 3 PCs:
 \itemize{
-\item \link{plot_pca_2d} - used when there are \strong{2} principal components
-\item \link{plot_pca_3d} - used when there are \strong{3} principal components
+\item \code{\link[=plot_pca_2d]{plot_pca_2d()}} - used when there are \strong{2} principal components
+\item \code{\link[=plot_pca_3d]{plot_pca_3d()}} - used when there are \strong{3} principal components
 }
 }
-\section{Methods}{
-\tabular{ll}{
-   link to docs \tab class \cr
-   \link{plot_pca_moo} \tab \code{multiOmicDataSet} \cr
-   \link{plot_pca_dat} \tab \code{data.frame} \cr
-}
-}
-
 \examples{
 # multiOmicDataSet
 moo <- multiOmicDataSet(
@@ -63,31 +58,44 @@ plot_pca(nidap_clean_raw_counts,
 
 }
 \seealso{
-Other plotters: 
-\code{\link{plot_corr_heatmap}()},
-\code{\link{plot_expr_heatmap}()},
-\code{\link{plot_histogram}()},
-\code{\link{plot_read_depth}()},
-\code{\link{print_or_save_plot}()}
+\itemize{
+\item \code{\link[=plot_pca.multiOmicDataSet]{plot_pca.multiOmicDataSet()}}
+\item \code{\link[=plot_pca.data.frame]{plot_pca.data.frame()}}
+}
 
-Other PCA functions: 
-\code{\link{calc_pca}()},
-\code{\link{plot_pca_2d}()},
-\code{\link{plot_pca_3d}()}
+Other plotters:
+\code{\link[=plot_corr_heatmap]{plot_corr_heatmap()}},
+\code{\link[=plot_expr_heatmap]{plot_expr_heatmap()}},
+\code{\link[=plot_histogram]{plot_histogram()}},
+\code{\link[=plot_read_depth]{plot_read_depth()}},
+\code{\link[=print_or_save_plot]{print_or_save_plot()}}
 
-Other moo methods: 
-\code{\link{batch_correct_counts}()},
-\code{\link{clean_raw_counts}()},
-\code{\link{diff_counts}()},
-\code{\link{filter_counts}()},
-\code{\link{filter_diff}()},
-\code{\link{normalize_counts}()},
-\code{\link{plot_corr_heatmap}()},
-\code{\link{plot_expr_heatmap}()},
-\code{\link{plot_histogram}()},
-\code{\link{plot_read_depth}()},
-\code{\link{run_deseq}()},
-\code{\link{set_color_pal}()}
+Other PCA functions:
+\code{\link[=calc_pca]{calc_pca()}},
+\code{\link[=plot_pca_2d]{plot_pca_2d()}},
+\code{\link[=plot_pca_3d]{plot_pca_3d()}}
+
+Other moo methods:
+\code{\link[=batch_correct_counts]{batch_correct_counts()}},
+\code{\link[=calc_cpm]{calc_cpm()}},
+\code{\link[=clean_raw_counts]{clean_raw_counts()}},
+\code{\link[=diff_counts]{diff_counts()}},
+\code{\link[=extract_counts]{extract_counts()}},
+\code{\link[=filter_counts]{filter_counts()}},
+\code{\link[=filter_diff]{filter_diff()}},
+\code{\link[=normalize_counts]{normalize_counts()}},
+\code{\link[=plot_corr_heatmap]{plot_corr_heatmap()}},
+\code{\link[=plot_expr_heatmap]{plot_expr_heatmap()}},
+\code{\link[=plot_histogram]{plot_histogram()}},
+\code{\link[=plot_pca_2d]{plot_pca_2d()}},
+\code{\link[=plot_pca_3d]{plot_pca_3d()}},
+\code{\link[=plot_read_depth]{plot_read_depth()}},
+\code{\link[=plot_venn_diagram]{plot_venn_diagram()}},
+\code{\link[=plot_volcano_enhanced]{plot_volcano_enhanced()}},
+\code{\link[=plot_volcano_summary]{plot_volcano_summary()}},
+\code{\link[=run_deseq2]{run_deseq2()}},
+\code{\link[=set_color_pal]{set_color_pal()}},
+\code{\link[=set_default_colors]{set_default_colors()}}
 }
 \concept{PCA functions}
 \concept{moo methods}

@@ -2,76 +2,276 @@
 #'
 #' Uses [Bioconductor's Enhanced Volcano
 #' Plot](https://bioconductor.org/packages/release/bioc/html/EnhancedVolcano.html).
+#' An S7 generic with methods for `multiOmicDataSet` and `data.frame`.
 #'
+#' @param moo_diff multiOmicDataSet or differential expression analysis result data frame.
+#'
+#' @export
+#' @family moo methods
+plot_volcano_enhanced <- S7::new_generic(
+  "plot_volcano_enhanced",
+  "moo_diff",
+  function(
+    moo_diff,
+    feature_id_colname = NULL,
+    change_colname = NULL,
+    signif_colname = NULL,
+    signif_threshold = 0.05,
+    change_threshold = 1.0,
+    value_to_sort_the_output_dataset = "p-value",
+    num_features_to_label = 30,
+    label_features = FALSE,
+    custom_gene_list = "",
+    label_significant_features_only = TRUE,
+    label_font_size = 7,
+    draw_connectors = FALSE,
+    change_sig_name = "p-value",
+    change_lfc_name = "log2FC",
+    title = "Volcano Plots",
+    title_font_size = 24,
+    use_custom_lab = FALSE,
+    use_default_x_axis_limit = TRUE,
+    x_axis_limit = 5,
+    use_default_y_axis_limit = TRUE,
+    y_axis_limit = 10,
+    axis_lab_size = 24,
+    axis_tick_lab_size = 16,
+    point_size = 2,
+    default_label_color = "black",
+    custom_label_color = "black",
+    color_of_signif_threshold_line = "black",
+    color_of_non_significant_features = "grey30",
+    color_of_logfold_change_threshold_line = "forestgreen",
+    color_of_features_meeting_only_signif_threshold = "royalblue",
+    color_for_features_meeting_pvalue_and_foldchange_thresholds = "red2",
+    graphics_device = grDevices::png,
+    image_width = 10,
+    image_height = 10,
+    dpi = 300,
+    use_default_grid_layout = TRUE,
+    number_of_rows_in_grid_layout = NULL,
+    scale_image_to_grid = FALSE,
+    interactive_plots = FALSE,
+    print_plots = options::opt("print_plots"),
+    save_plots = options::opt("save_plots"),
+    plots_subdir = "diff",
+    plot_filename = "volcano_enhanced.png"
+  ) {
+    return(S7::S7_dispatch())
+  }
+)
+
+#' @rdname plot_volcano_enhanced
+S7::method(plot_volcano_enhanced, multiOmicDataSet) <- function(
+  moo_diff,
+  feature_id_colname = NULL,
+  change_colname = NULL,
+  signif_colname = NULL,
+  signif_threshold = 0.05,
+  change_threshold = 1.0,
+  value_to_sort_the_output_dataset = "p-value",
+  num_features_to_label = 30,
+  label_features = FALSE,
+  custom_gene_list = "",
+  label_significant_features_only = TRUE,
+  label_font_size = 7,
+  draw_connectors = FALSE,
+  change_sig_name = "p-value",
+  change_lfc_name = "log2FC",
+  title = "Volcano Plots",
+  title_font_size = 24,
+  use_custom_lab = FALSE,
+  use_default_x_axis_limit = TRUE,
+  x_axis_limit = 5,
+  use_default_y_axis_limit = TRUE,
+  y_axis_limit = 10,
+  axis_lab_size = 24,
+  axis_tick_lab_size = 16,
+  point_size = 2,
+  default_label_color = "black",
+  custom_label_color = "black",
+  color_of_signif_threshold_line = "black",
+  color_of_non_significant_features = "grey30",
+  color_of_logfold_change_threshold_line = "forestgreen",
+  color_of_features_meeting_only_signif_threshold = "royalblue",
+  color_for_features_meeting_pvalue_and_foldchange_thresholds = "red2",
+  graphics_device = grDevices::png,
+  image_width = 10,
+  image_height = 10,
+  dpi = 300,
+  use_default_grid_layout = TRUE,
+  number_of_rows_in_grid_layout = NULL,
+  scale_image_to_grid = FALSE,
+  interactive_plots = FALSE,
+  print_plots = options::opt("print_plots"),
+  save_plots = options::opt("save_plots"),
+  plots_subdir = "diff",
+  plot_filename = "volcano_enhanced.png"
+) {
+  # Local alias for long parameter name to satisfy 120-character line length linter
+  sig_fc_color <- color_for_features_meeting_pvalue_and_foldchange_thresholds
+
+  return(
+    join_dfs_wide(moo_diff@analyses$diff) |>
+      plot_volcano_enhanced(
+        feature_id_colname,
+        change_colname,
+        signif_colname,
+        signif_threshold,
+        change_threshold,
+        value_to_sort_the_output_dataset,
+        num_features_to_label,
+        label_features = label_features,
+        custom_gene_list = custom_gene_list,
+        label_significant_features_only = label_significant_features_only,
+        label_font_size = label_font_size,
+        draw_connectors = draw_connectors,
+        change_sig_name = change_sig_name,
+        change_lfc_name = change_lfc_name,
+        title = title,
+        title_font_size = title_font_size,
+        use_custom_lab = use_custom_lab,
+        use_default_x_axis_limit = use_default_x_axis_limit,
+        x_axis_limit = x_axis_limit,
+        use_default_y_axis_limit = use_default_y_axis_limit,
+        y_axis_limit = y_axis_limit,
+        axis_lab_size = axis_lab_size,
+        axis_tick_lab_size = axis_tick_lab_size,
+        point_size = point_size,
+        default_label_color = default_label_color,
+        custom_label_color = custom_label_color,
+        color_of_signif_threshold_line = color_of_signif_threshold_line,
+        color_of_non_significant_features = color_of_non_significant_features,
+        color_of_logfold_change_threshold_line = color_of_logfold_change_threshold_line,
+        color_of_features_meeting_only_signif_threshold = color_of_features_meeting_only_signif_threshold,
+        color_for_features_meeting_pvalue_and_foldchange_thresholds = sig_fc_color,
+        graphics_device = graphics_device,
+        image_width = image_width,
+        image_height = image_height,
+        dpi = dpi,
+        use_default_grid_layout = use_default_grid_layout,
+        number_of_rows_in_grid_layout = number_of_rows_in_grid_layout,
+        scale_image_to_grid = scale_image_to_grid,
+        interactive_plots = interactive_plots,
+        print_plots = print_plots,
+        save_plots = save_plots,
+        plots_subdir = plots_subdir,
+        plot_filename = plot_filename
+      )
+  )
+}
+
 #' @inheritParams option_params
 #' @inheritParams filter_counts
 #'
-#' @param moo_diff Differential expression analysis result from one or more contrasts
-#' @param signif_colname column name of significance values (e.g., adjusted p-values or FDR). This column will be used
-#'   to determine which points are considered significant in the volcano plot.
-#' @param signif_threshold Numeric value specifying the significance cutoff for p-values (i.e. filters on
-#'   `signif_colname`)
-#' @param change_colname column name of fold change values.
+#' @param moo_diff Differential expression analysis result from one or more contrasts. This must be a dataframe.
+#' @param change_colname Character vector of logFC column names, one per
+#'   contrast (e.g. `c("B-A_logFC", "C-A_logFC")`). Defaults to `NULL`, which
+#'   auto-detects all columns ending in `_logFC`.
+#' @param signif_colname Character vector of significance column names, one per
+#'   contrast (e.g. `c("B-A_adjpval", "C-A_adjpval")`). Defaults to `NULL`,
+#'   which auto-detects corresponding columns by checking for `_adjpval` first,
+#'   then `_pval`, for each contrast in `change_colname`.
+#' @param signif_threshold Numeric significance threshold (p-value or adjusted p-value cutoff). Features meet this
+#'   threshold when their value is less than the cutoff (exclusive). Default: 0.05
 #' @param change_threshold Numeric value specifying the fold change cutoff for significance (i.e. filters on
-#'   `change_colname`)
-#' @param value_to_sort_the_output_dataset How to sort the output dataset. Options are "fold-change" or "p-value".
+#'   `change_colname`). Features meet this threshold when the absolute value is greater than the cutoff (exclusive).
+#'   Default: 1.0
+#' @param value_to_sort_the_output_dataset How to sort the output dataset. Options are "fold-change", "p-value", or
+#'   "t-statistic".
 #' @param num_features_to_label Number of top features/genes to label in the volcano plot. Default is 30.
-#' @param use_only_addition_labels If `TRUE`, only the additional labels specified in `additional_labels` will be used
-#'   for labeling in the volcano plot, ignoring the top features.
-#' @param additional_labels comma-separated string of feature names or IDs to include in the volcano plot.
-#' @param is_red Logical. If TRUE, highlights points in red.
-#' @param lab_size Size of the labels in the volcano plot.
+#' @param label_features If `TRUE`, only the features specified in `custom_gene_list` will be used for labeling in the
+#'   volcano plot, ignoring the top features.
+#' @param custom_gene_list comma-separated string of feature names or IDs to include in the volcano plot.
+#' @param label_significant_features_only If `TRUE`, automatic labels are selected only from features that pass both
+#'   the significance and fold-change thresholds.
+#' @param label_font_size Size of the labels in the volcano plot.
+#' @param draw_connectors If `TRUE`, draw connector lines from labels to their points and spread labels to reduce
+#'   overlap.
 #' @param change_sig_name Name for the significance column in the plot. Default is "p-value".
 #' @param change_lfc_name Name for the fold change column in the plot. Default is "log2FC".
 #' @param title Title of the plot. Default is "Volcano Plots".
-#' @param use_custom_lab If TRUE, uses custom labels for the plot.
-#' @param ylim Y-axis limits for the plot.
-#' @param custom_xlim Custom X-axis limits for the plot.
-#' @param xlim_additional Additional space to add to the X-axis limits.
-#' @param ylim_additional Additional space to add to the Y-axis limits.
+#' @param title_font_size Size of the plot title.
+#' @param use_custom_lab If TRUE, uses custom labels for the plot (set by `change_sig_name` and `change_lfc_name`)
+#' @param use_default_x_axis_limit Set to TRUE to use the default x-axis limit.
+#' @param x_axis_limit Custom x-axis limit. A single value is treated symmetrically, and a two-value vector is treated
+#'   as lower and upper limits.
+#' @param use_default_y_axis_limit Set to TRUE to use the default y-axis limit.
+#' @param y_axis_limit Custom y-axis limit.
 #' @param axis_lab_size Size of the axis labels.
+#' @param axis_tick_lab_size Size of the axis tick labels.
 #' @param point_size Size of the points in the plot.
-#' @param image_width output image width in pixels - only used if save_plots is TRUE
-#' @param image_height output image height in pixels - only used if save_plots is TRUE
+#' @param default_label_color Set the color for the text used to add feature labels to points.
+#' @param custom_label_color Set the color for labels from `custom_gene_list`.
+#' @param color_of_signif_threshold_line Color of the significance threshold line.
+#' @param color_of_non_significant_features Color of the non-significant features.
+#' @param color_of_logfold_change_threshold_line Color of the features that meet only the log fold change threshold.
+#' @param color_of_features_meeting_only_signif_threshold Color of the features that meet only the significance
+#'   threshold.
+#' @param color_for_features_meeting_pvalue_and_foldchange_thresholds Color of the features that meet both the p-value
+#'   and fold change thresholds.
+#' @param graphics_device passed to `ggsave(device)`. Default: `grDevices::png`
+#' @param image_width output image width in inches - only used if save_plots is TRUE. Default: 10
+#' @param image_height output image height in inches - only used if save_plots is TRUE. Default: 10
 #' @param dpi dots-per-inch of the output image (see `ggsave()`) - only used if save_plots is TRUE
-#' @param plot_filename plot output filename - only used if save_plots is TRUE
+#' @param use_default_grid_layout Retained for compatibility. Grid layout is handled by `plot_volcano_summary()`.
+#' @param number_of_rows_in_grid_layout Retained for compatibility. Grid layout is handled by `plot_volcano_summary()`.
+#' @param plot_filename plot output filename - only used if save_plots is TRUE. When multiple comparisons are saved
+#'   separately, the comparison name is appended before the file extension.
+#' @param scale_image_to_grid Retained for compatibility. Grid layout is handled by `plot_volcano_summary()`.
 #'
-#' @export
 #' @keywords plotters volcano
 #'
 #' @examples
 #' plot_volcano_enhanced(nidap_deg_analysis, print_plots = TRUE)
 #'
-plot_volcano_enhanced <- function(moo_diff,
-                                  feature_id_colname = NULL,
-                                  signif_colname = c("B-A_adjpval", "B-C_adjpval"),
-                                  signif_threshold = 0.05,
-                                  change_colname = c("B-A_logFC", "B-C_logFC"),
-                                  change_threshold = 1.0,
-                                  value_to_sort_the_output_dataset = "p-value",
-                                  num_features_to_label = 30,
-                                  use_only_addition_labels = FALSE,
-                                  additional_labels = "",
-                                  is_red = TRUE,
-                                  lab_size = 4,
-                                  change_sig_name = "p-value",
-                                  change_lfc_name = "log2FC",
-                                  title = "Volcano Plots",
-                                  use_custom_lab = FALSE,
-                                  ylim = 0,
-                                  custom_xlim = "",
-                                  xlim_additional = 0,
-                                  ylim_additional = 0,
-                                  axis_lab_size = 24,
-                                  point_size = 2,
-                                  image_width = 3000,
-                                  image_height = 3000,
-                                  dpi = 300,
-                                  interactive_plots = FALSE,
-                                  print_plots = options::opt("print_plots"),
-                                  save_plots = options::opt("save_plots"),
-                                  plots_subdir = "diff",
-                                  plot_filename = "volcano_enhanced.png") {
+#' @rdname plot_volcano_enhanced
+S7::method(plot_volcano_enhanced, S7::class_data.frame) <- function(
+  moo_diff,
+  feature_id_colname = NULL,
+  change_colname = NULL,
+  signif_colname = NULL,
+  signif_threshold = 0.05,
+  change_threshold = 1.0,
+  value_to_sort_the_output_dataset = "p-value",
+  num_features_to_label = 30,
+  label_features = FALSE,
+  custom_gene_list = "",
+  label_significant_features_only = TRUE,
+  label_font_size = 7,
+  draw_connectors = FALSE,
+  change_sig_name = "p-value",
+  change_lfc_name = "log2FC",
+  title = "Volcano Plots",
+  title_font_size = 24,
+  use_custom_lab = FALSE,
+  use_default_x_axis_limit = TRUE,
+  x_axis_limit = 5,
+  use_default_y_axis_limit = TRUE,
+  y_axis_limit = 10,
+  axis_lab_size = 24,
+  axis_tick_lab_size = 16,
+  point_size = 2,
+  default_label_color = "black",
+  custom_label_color = "black",
+  color_of_signif_threshold_line = "black",
+  color_of_non_significant_features = "grey30",
+  color_of_logfold_change_threshold_line = "forestgreen",
+  color_of_features_meeting_only_signif_threshold = "royalblue",
+  color_for_features_meeting_pvalue_and_foldchange_thresholds = "red2",
+  graphics_device = grDevices::png,
+  image_width = 10,
+  image_height = 10,
+  dpi = 300,
+  use_default_grid_layout = TRUE,
+  number_of_rows_in_grid_layout = NULL,
+  scale_image_to_grid = FALSE,
+  interactive_plots = FALSE,
+  print_plots = options::opt("print_plots"),
+  save_plots = options::opt("save_plots"),
+  plots_subdir = "diff",
+  plot_filename = "volcano_enhanced.png"
+) {
   abort_packages_not_installed("EnhancedVolcano")
   ### PH
   # Input - DEG table from Limma DEG template
@@ -85,6 +285,11 @@ plot_volcano_enhanced <- function(moo_diff,
   }
   label_col <- feature_id_colname
 
+  # Resolve/auto-detect change_colname and signif_colname
+  resolved <- resolve_volcano_colnames(diff_dat, change_colname, signif_colname)
+  change_colname <- resolved$change_colname
+  signif_colname <- resolved$signif_colname
+
   rank <- list()
   plots_list <- list()
 
@@ -92,82 +297,41 @@ plot_volcano_enhanced <- function(moo_diff,
   for (i in seq_along(change_colname)) {
     ### PH: START Build table for Volcano plot
 
-    lfccol <- change_colname[i]
-    sigcol <- signif_colname[i]
-    columns_of_interest <- c(label_col, change_colname[i], signif_colname[i])
-    df <- diff_dat %>%
-      dplyr::select(tidyselect::one_of(columns_of_interest)) %>%
-      dplyr::mutate(!!rlang::sym(lfccol) := tidyr::replace_na(!!rlang::sym(lfccol), 0)) %>%
-      dplyr::mutate(!!rlang::sym(sigcol) := tidyr::replace_na(!!rlang::sym(sigcol), 1))
-    # mutate(.data[[lfc.col[i]]] = replace_na(.data[[lfc.col[i]]], 0)) %>%
-    # mutate(.data[[sig.col[i]]] = replace_na(.data[[sig.col[i]]], 1))
-    if (use_custom_lab == TRUE) {
-      if (nchar(change_lfc_name) == 0) {
-        lfc_name <- change_colname[i]
-      }
-      if (nchar(change_sig_name) == 0) {
-        sig_name <- signif_colname[i]
-      }
-      colnames(df) <- c(label_col, change_lfc_name, sig_name)
-    } else {
-      lfc_name <- change_colname[i]
-      sig_name <- signif_colname[i]
-    }
-
-    ### PH: START Creating rank based on pvalue and fold change
-    # This is unique to this template and could be useful as a generic tool to create rankes for GSEA. Recommend
-    # extracting this function
-    group <- gsub("_pval|p_val_", "", sig_name)
-    rank[[i]] <- -log10(df[[sig_name]]) * sign(df[[lfc_name]])
-    names(rank)[i] <- paste0("C_", group, "_rank")
-    ### PH: End Creating rank based on pvalue and fold change
-
-    message(paste0("Genes in initial dataset: ", nrow(df), "\n"))
-
-    # Select top genes by logFC or Significance
-    if (value_to_sort_the_output_dataset == "fold-change") {
-      df <- df %>% dplyr::arrange(dplyr::desc(.data[[lfc_name]]))
-    } else if (value_to_sort_the_output_dataset == "p-value") {
-      df <- df %>% dplyr::arrange(.data[[sig_name]])
-    }
-
-    if (is_red) {
-      df_sub <- df[df[[sigcol]] <= signif_threshold & abs(df[[lfccol]]) >= change_threshold, ]
-    } else {
-      df_sub <- df
-    }
-
-    genes_to_label <- as.character(df_sub[1:num_features_to_label, label_col])
-    #        additional_labels <- unlist(str_split(additional_labels,","))
-    ## Modifying Additional Labels List:
-    ## Replace commas with spaces and split the string
-    split_values <- unlist(strsplit(gsub(",", " ", additional_labels), " "))
-    additional_labels <- split_values[split_values != ""]
-
-    filter <- additional_labels %in% df[, label_col]
-    missing_labels <- additional_labels[!filter]
-    additional_labels <- additional_labels[filter]
-
-    if (length(missing_labels) > 0) {
-      message(glue::glue((
-        "Could not find missing labels:\t{paste(missing_labels, collapse = ', ')}"
-      )))
-    }
-
-    if (use_only_addition_labels) {
-      genes_to_label <- additional_labels
-    } else {
-      genes_to_label <- unique(append(genes_to_label, additional_labels))
-    }
-
-    significant <- vector(length = nrow(df))
-    significant[] <- "Not significant"
-    significant[which(abs(df[, 2]) > change_threshold)] <- "Fold change only"
-    significant[which(df[, 3] < signif_threshold)] <- "Significant only"
-    significant[which(abs(df[, 2]) > change_threshold & df[, 3] < signif_threshold)] <- "Significant and fold change"
+    volcano_data <- build_volcano_plot_data(
+      diff_dat = diff_dat,
+      label_col = label_col,
+      change_colname = change_colname,
+      signif_colname = signif_colname,
+      contrast_idx = i,
+      use_custom_lab = use_custom_lab,
+      change_lfc_name = change_lfc_name,
+      change_sig_name = change_sig_name,
+      value_to_sort_the_output_dataset = value_to_sort_the_output_dataset,
+      label_significant_features_only = label_significant_features_only,
+      signif_threshold = signif_threshold,
+      change_threshold = change_threshold,
+      num_features_to_label = num_features_to_label,
+      custom_gene_list = custom_gene_list,
+      label_features = label_features,
+      default_label_color = default_label_color,
+      custom_label_color = custom_label_color,
+      color_of_non_significant_features = color_of_non_significant_features,
+      color_of_logfold_change_threshold_line = color_of_logfold_change_threshold_line,
+      color_of_features_meeting_only_signif_threshold = color_of_features_meeting_only_signif_threshold,
+      color_for_features_meeting_pvalue_and_foldchange_thresholds = color_for_features_meeting_pvalue_and_foldchange_thresholds
+    )
+    df <- volcano_data$df
+    lfc_name <- volcano_data$lfc_name
+    sig_name <- volcano_data$sig_name
+    group <- volcano_data$group
+    contrast_label <- volcano_data$contrast_label
+    rank[[i]] <- volcano_data$rank_vector
+    names(rank)[i] <- volcano_data$rank_name
+    genes_to_label <- volcano_data$genes_to_label
+    label_colors <- volcano_data$label_colors
+    custom_colors <- volcano_data$custom_colors
 
     ### PH: END Build table for Volcano plot
-
 
     ### PH: START Create Volcano plot
 
@@ -178,8 +342,8 @@ plot_volcano_enhanced <- function(moo_diff,
     # fix pvalue == 0
     shapeCustom <- rep(19, nrow(df))
     maxy <- max(-log10(df[[sig_name]]), na.rm = TRUE)
-    if (ylim > 0) {
-      maxy <- ylim
+    if (!isTRUE(use_default_y_axis_limit)) {
+      maxy <- y_axis_limit
     }
 
     message(paste0("Max y: ", maxy, "\n"))
@@ -208,23 +372,22 @@ plot_volcano_enhanced <- function(moo_diff,
     }
     maxy <- ceiling(maxy)
 
-
     ## X-axis custom range change:
-    if (custom_xlim == "") {
+    if (isTRUE(use_default_x_axis_limit)) {
       xlim <- c(
-        floor(min(df[, lfc_name])) - xlim_additional,
-        ceiling(max(df[, lfc_name])) + xlim_additional
+        floor(min(df[, lfc_name])),
+        ceiling(max(df[, lfc_name]))
       )
-    } else if (grepl(",", custom_xlim) == FALSE) {
-      xlim <- c(-1 * as.numeric(trimws(custom_xlim)), as.numeric(trimws(custom_xlim)))
+    } else if (is.character(x_axis_limit) && grepl(",", x_axis_limit)) {
+      split_values <- strsplit(x_axis_limit, ",")[[1]]
+      xlim <- as.numeric(trimws(split_values[1:2]))
+    } else if (length(x_axis_limit) == 1) {
+      xlim <- c(
+        -1 * as.numeric(x_axis_limit),
+        as.numeric(x_axis_limit)
+      )
     } else {
-      split_values <- strsplit(custom_xlim, ",")[[1]]
-
-      # Trim whitespace and convert to numeric values
-      x_min <- as.numeric(trimws(split_values[1]))
-      x_max <- as.numeric(trimws(split_values[2]))
-
-      xlim <- c(x_min, x_max)
+      xlim <- as.numeric(x_axis_limit[1:2])
     }
 
     ### Create axis labels
@@ -237,9 +400,19 @@ plot_volcano_enhanced <- function(moo_diff,
     }
     if (grepl("adj", signif_colname[i])) {
       ylab <- bquote(~ -Log[10] ~ "FDR")
+      signif_legend_label <- "FDR"
+      signif_and_fc_legend_label <- "FDR and log2 FC"
     } else {
       ylab <- bquote(~ -Log[10] ~ "p-value")
+      signif_legend_label <- "p-value"
+      signif_and_fc_legend_label <- "p-value and log2 FC"
     }
+    legend_labels <- c(
+      "NS",
+      expression(Log[2] ~ FC),
+      signif_legend_label,
+      signif_and_fc_legend_label
+    )
     if (use_custom_lab) {
       if (lfc_name != change_colname[i]) {
         xlab <- gsub("_", " ", lfc_name)
@@ -249,6 +422,16 @@ plot_volcano_enhanced <- function(moo_diff,
       }
     }
 
+    title_is_default <- identical(title, "Volcano Plots")
+    title_is_per_plot <- length(title) == length(change_colname)
+    plot_title <- if (title_is_default) {
+      contrast_label
+    } else if (title_is_per_plot) {
+      title[i]
+    } else {
+      title
+    }
+    plot_subtitle <- if (title_is_default || title_is_per_plot) NULL else group
 
     volcano_plot <- EnhancedVolcano::EnhancedVolcano(
       df,
@@ -256,20 +439,34 @@ plot_volcano_enhanced <- function(moo_diff,
       y = sig_name,
       lab = df[, label_col],
       selectLab = genes_to_label,
-      title = title,
-      # CHANGE NW: See line 78
-      subtitle = group,
+      title = plot_title,
+      subtitle = plot_subtitle,
       xlab = xlab,
       ylab = ylab,
       xlim = xlim,
-      ylim = c(0, maxy + ylim_additional),
+      ylim = c(0, maxy),
       pCutoff = signif_threshold,
       FCcutoff = change_threshold,
       axisLabSize = axis_lab_size,
-      labSize = lab_size,
+      titleLabSize = title_font_size,
+      legendLabels = legend_labels,
+      labSize = label_font_size,
+      drawConnectors = draw_connectors,
+      labCol = label_colors,
       pointSize = point_size,
+      col = c(
+        color_of_non_significant_features,
+        color_of_logfold_change_threshold_line,
+        color_of_features_meeting_only_signif_threshold,
+        color_for_features_meeting_pvalue_and_foldchange_thresholds
+      ),
+      colCustom = custom_colors,
+      cutoffLineCol = color_of_signif_threshold_line,
       shapeCustom = shapeCustom
-    )
+    ) +
+      ggplot2::theme(
+        axis.text = ggplot2::element_text(size = axis_tick_lab_size)
+      )
 
     ## Creating plot that can be converted to plotly interactive plot (no labels):
     ## PH: make this feature an option not default
@@ -281,20 +478,34 @@ plot_volcano_enhanced <- function(moo_diff,
         lab = rep("", nrow(df)),
         # Setting labels to empty strings
         selectLab = NULL,
-        title = title,
-        # CHANGE NW: See line 78
-        subtitle = group,
+        title = plot_title,
+        subtitle = plot_subtitle,
         xlab = xlab,
         ylab = ylab,
         xlim = xlim,
-        ylim = c(0, maxy + ylim_additional),
+        ylim = c(0, maxy),
         pCutoff = signif_threshold,
         FCcutoff = change_threshold,
         axisLabSize = axis_lab_size,
-        labSize = lab_size,
+        titleLabSize = title_font_size,
+        legendLabels = legend_labels,
+        labSize = label_font_size,
+        drawConnectors = draw_connectors,
+        labCol = default_label_color,
         pointSize = point_size,
+        col = c(
+          color_of_non_significant_features,
+          color_of_logfold_change_threshold_line,
+          color_of_features_meeting_only_signif_threshold,
+          color_for_features_meeting_pvalue_and_foldchange_thresholds
+        ),
+        colCustom = custom_colors,
+        cutoffLineCol = color_of_signif_threshold_line,
         shapeCustom = shapeCustom
-      )
+      ) +
+        ggplot2::theme(
+          axis.text = ggplot2::element_text(size = axis_tick_lab_size)
+        )
 
       # Extract the data used for plotting
       plot_data <- ggplot2::ggplot_build(p_empty)$data[[1]]
@@ -329,18 +540,228 @@ plot_volcano_enhanced <- function(moo_diff,
     }
     plots_list[[i]] <- volcano_plot
   }
-  plot_patchwork <- patchwork::wrap_plots(plots_list)
-  print_or_save_plot(
-    plot_patchwork,
-    filename = file.path(plots_subdir, plot_filename),
-    print_plots = print_plots,
-    save_plots = save_plots,
-    units = "px",
-    width = image_width,
-    height = image_height,
-    dpi = dpi
-  )
+  suffix_plot_filename <- function(filename, suffix) {
+    filename_dir <- dirname(filename)
+    filename_base <- basename(filename)
+    extension <- tools::file_ext(filename_base)
+    filename_stem <- if (nzchar(extension)) {
+      sub(paste0("\\.", extension, "$"), "", filename_base)
+    } else {
+      filename_base
+    }
+    safe_suffix <- gsub("[^[:alnum:]_.-]+", "_", suffix)
+    safe_suffix <- gsub("^_+|_+$", "", safe_suffix)
+    if (!nzchar(safe_suffix)) {
+      safe_suffix <- "plot"
+    }
+
+    suffixed_filename <- paste0(
+      filename_stem,
+      "_",
+      safe_suffix,
+      if (nzchar(extension)) paste0(".", extension) else ""
+    )
+    if (filename_dir %in% c(".", "")) {
+      suffixed_filename
+    } else {
+      file.path(filename_dir, suffixed_filename)
+    }
+  }
+
+  nplots <- length(plots_list)
+  plot_output_filenames <- rep(plot_filename, nplots)
+  if (nplots > 1) {
+    comparison_labels <- gsub("_logFC$", "", change_colname[seq_len(nplots)])
+    plot_output_filenames <- vapply(
+      comparison_labels,
+      function(comparison_label) {
+        suffix_plot_filename(plot_filename, comparison_label)
+      },
+      character(1)
+    )
+  }
+
+  for (i in seq_along(plots_list)) {
+    print_or_save_plot(
+      plots_list[[i]],
+      filename = file.path(plots_subdir, plot_output_filenames[[i]]),
+      print_plots = print_plots,
+      save_plots = save_plots,
+      units = "in",
+      width = image_width,
+      height = image_height,
+      dpi = dpi,
+      device = graphics_device
+    )
+  }
 
   df_final <- cbind(diff_dat, do.call(cbind, rank))
+  attr(df_final, "plots") <- plots_list
   return(df_final)
+}
+
+#' Build Volcano Plot Data
+#'
+#' Internal helper that prepares one-contrast volcano plotting data, labels,
+#' and color mappings.
+#'
+#' @inheritParams plot_volcano_enhanced
+#' @param diff_dat Differential-expression results as a data frame.
+#' @param label_col Name of the label/feature ID column in `diff_dat`.
+#' @param contrast_idx Index of the contrast currently being processed.
+#'
+#' @keywords internal
+build_volcano_plot_data <- function(
+  diff_dat,
+  label_col,
+  change_colname,
+  signif_colname,
+  contrast_idx,
+  use_custom_lab,
+  change_lfc_name,
+  change_sig_name,
+  value_to_sort_the_output_dataset,
+  label_significant_features_only,
+  signif_threshold,
+  change_threshold,
+  num_features_to_label,
+  custom_gene_list,
+  label_features,
+  default_label_color,
+  custom_label_color,
+  color_of_non_significant_features,
+  color_of_logfold_change_threshold_line,
+  color_of_features_meeting_only_signif_threshold,
+  color_for_features_meeting_pvalue_and_foldchange_thresholds
+) {
+  lfccol <- change_colname[contrast_idx]
+  sigcol <- signif_colname[contrast_idx]
+  columns_of_interest <- c(
+    label_col,
+    change_colname[contrast_idx],
+    signif_colname[contrast_idx]
+  )
+  df <- diff_dat |>
+    dplyr::select(tidyselect::one_of(columns_of_interest)) |>
+    dplyr::mutate(
+      !!rlang::sym(lfccol) := tidyr::replace_na(!!rlang::sym(lfccol), 0)
+    ) |>
+    dplyr::mutate(
+      !!rlang::sym(sigcol) := tidyr::replace_na(!!rlang::sym(sigcol), 1)
+    )
+  if (isTRUE(use_custom_lab)) {
+    lfc_name <- if (nchar(change_lfc_name) == 0) {
+      change_colname[contrast_idx]
+    } else {
+      change_lfc_name
+    }
+    sig_name <- if (nchar(change_sig_name) == 0) {
+      signif_colname[contrast_idx]
+    } else {
+      change_sig_name
+    }
+    colnames(df) <- c(label_col, lfc_name, sig_name)
+  } else {
+    lfc_name <- change_colname[contrast_idx]
+    sig_name <- signif_colname[contrast_idx]
+  }
+
+  group <- gsub("_pval|p_val_", "", sig_name)
+  rank_vector <- -log10(df[[sig_name]]) * sign(df[[lfc_name]])
+  rank_name <- paste0("C_", group, "_rank")
+
+  message(paste0("Genes in initial dataset: ", nrow(df), "\n"))
+
+  contrast_label <- gsub("_logFC$", "", change_colname[contrast_idx])
+  tstat_colname <- paste0(contrast_label, "_tstat")
+  if (value_to_sort_the_output_dataset == "fold-change") {
+    df <- df |> dplyr::arrange(dplyr::desc(.data[[lfc_name]]))
+  } else if (value_to_sort_the_output_dataset == "p-value") {
+    df <- df |> dplyr::arrange(.data[[sig_name]])
+  } else if (value_to_sort_the_output_dataset == "t-statistic") {
+    if (tstat_colname %in% colnames(diff_dat)) {
+      df <- df |>
+        dplyr::mutate(.mosuite_sort_tstat = diff_dat[[tstat_colname]]) |>
+        dplyr::arrange(dplyr::desc(abs(.data$.mosuite_sort_tstat))) |>
+        dplyr::select(-tidyselect::all_of(".mosuite_sort_tstat"))
+    } else {
+      warning(glue::glue(
+        "Could not find t-statistic column '{tstat_colname}'. Labels were not sorted by t-statistic."
+      ))
+    }
+  }
+
+  if (label_significant_features_only) {
+    df_sub <- df[
+      df[[sig_name]] < signif_threshold &
+        abs(df[[lfc_name]]) > change_threshold,
+    ]
+  } else {
+    df_sub <- df
+  }
+
+  if (nrow(df_sub) == 0) {
+    genes_to_label <- character(0)
+  } else {
+    genes_to_label <- as.character(df_sub[1:num_features_to_label, label_col])
+  }
+
+  split_values <- unlist(strsplit(gsub(",", " ", custom_gene_list), " "))
+  custom_labels <- split_values[split_values != ""]
+
+  custom_labels_found <- custom_labels %in% df[, label_col]
+  missing_labels <- custom_labels[!custom_labels_found]
+  custom_labels <- custom_labels[custom_labels_found]
+
+  if (length(missing_labels) > 0) {
+    message(glue::glue(
+      ("Could not find missing labels:\t{paste(missing_labels, collapse = ', ')}")
+    ))
+  }
+
+  if (label_features) {
+    genes_to_label <- custom_labels
+  } else {
+    genes_to_label <- unique(append(genes_to_label, custom_labels))
+  }
+
+  labels_in_plot_order <- df[[label_col]][df[[label_col]] %in% genes_to_label]
+  label_colors <- rep(default_label_color, length(labels_in_plot_order))
+  label_colors[labels_in_plot_order %in% custom_labels] <- custom_label_color
+  if (length(label_colors) == 0) {
+    label_colors <- default_label_color
+  }
+
+  significant <- vector(length = nrow(df))
+  significant[] <- "Not significant"
+  meets_change <- !is.na(df[[lfc_name]]) &
+    abs(df[[lfc_name]]) > change_threshold
+  meets_significance <- !is.na(df[[sig_name]]) &
+    df[[sig_name]] < signif_threshold
+  significant[meets_change] <- "Fold change only"
+  significant[meets_significance] <- "Significant only"
+  significant[meets_change & meets_significance] <-
+    "Significant and fold change"
+  color_values <- c(
+    "Not significant" = color_of_non_significant_features,
+    "Fold change only" = color_of_logfold_change_threshold_line,
+    "Significant only" = color_of_features_meeting_only_signif_threshold,
+    "Significant and fold change" = color_for_features_meeting_pvalue_and_foldchange_thresholds
+  )
+  custom_colors <- unname(color_values[significant])
+  names(custom_colors) <- significant
+
+  result <- list(
+    df = df,
+    lfc_name = lfc_name,
+    sig_name = sig_name,
+    group = group,
+    contrast_label = contrast_label,
+    rank_vector = rank_vector,
+    rank_name = rank_name,
+    genes_to_label = genes_to_label,
+    label_colors = label_colors,
+    custom_colors = custom_colors
+  )
+  return(result)
 }

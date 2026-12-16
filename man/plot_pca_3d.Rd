@@ -2,11 +2,16 @@
 % Please edit documentation in R/plot_pca.R
 \name{plot_pca_3d}
 \alias{plot_pca_3d}
-\title{3D PCA for counts dataframe}
+\alias{plot_pca_3d,MOObject::multiOmicDataSet-method}
+\alias{plot_pca_3d,data.frame-method}
+\title{Perform and plot a 3D Principal Components Analysis}
 \usage{
 plot_pca_3d(
-  counts_dat,
-  sample_metadata,
+  moo_counts,
+  count_type = NULL,
+  sub_count_type = NULL,
+  sample_metadata = NULL,
+  feature_id_colname = NULL,
   sample_id_colname = NULL,
   samples_to_rename = NULL,
   group_colname = "Group",
@@ -14,57 +19,157 @@ plot_pca_3d(
   principal_components = c(1, 2, 3),
   point_size = 8,
   label_font_size = 24,
-  color_values = c("#5954d6", "#e1562c", "#b80058", "#00c6f8", "#d163e6", "#00a76c",
-    "#ff9287", "#008cf9", "#006e00", "#796880", "#FFA500", "#878500"),
-  plot_title = "PCA 3D"
+  log_transform = FALSE,
+  log_transform_pseudocount = 0.5,
+  log_transform_base = "ln",
+  color_values = NULL,
+  plot_title = "PCA 3D",
+  plot_filename = "pca_3D.html",
+  print_plots = options::opt("print_plots"),
+  save_plots = options::opt("save_plots"),
+  plots_subdir = "pca",
+  ...
 )
+
+## S7 method for class <MOObject::multiOmicDataSet>
+\special{plot_pca_3d(
+  moo_counts,
+  count_type = NULL,
+  sub_count_type = NULL,
+  sample_metadata = NULL,
+  feature_id_colname = NULL,
+  sample_id_colname = NULL,
+  samples_to_rename = NULL,
+  group_colname = "Group",
+  label_colname = "Label",
+  principal_components = c(1, 2, 3),
+  point_size = 8,
+  label_font_size = 24,
+  log_transform = FALSE,
+  log_transform_pseudocount = 0.5,
+  log_transform_base = "ln",
+  color_values = NULL,
+  plot_title = "PCA 3D",
+  plot_filename = "pca_3D.html",
+  print_plots = options::opt("print_plots"),
+  save_plots = options::opt("save_plots"),
+  plots_subdir = "pca",
+  ...
+)}
+
+## S7 method for class <data.frame>
+\special{plot_pca_3d(
+  moo_counts,
+  count_type = NULL,
+  sub_count_type = NULL,
+  sample_metadata = NULL,
+  feature_id_colname = NULL,
+  sample_id_colname = NULL,
+  samples_to_rename = NULL,
+  group_colname = "Group",
+  label_colname = "Label",
+  principal_components = c(1, 2, 3),
+  point_size = 8,
+  label_font_size = 24,
+  log_transform = FALSE,
+  log_transform_pseudocount = 0.5,
+  log_transform_base = "ln",
+  color_values = NULL,
+  plot_title = "PCA 3D",
+  plot_filename = "pca_3D.html",
+  print_plots = options::opt("print_plots"),
+  save_plots = options::opt("save_plots"),
+  plots_subdir = "pca",
+  ...
+)}
 }
 \arguments{
-\item{counts_dat}{data frame of feature counts (e.g. expected feature counts from RSEM).}
+\item{moo_counts}{counts dataframe}
+
+\item{count_type}{the type of counts to use. Ignored when \code{moo_counts} is already a dataframe.}
+
+\item{sub_count_type}{used if \code{count_type} is a list in the counts slot: specify the sub count type within the list.}
 
 \item{sample_metadata}{sample metadata as a data frame or tibble.}
 
-\item{sample_id_colname}{The column from the sample metadata containing the sample names. The names in this column
-must exactly match the names used as the sample column names of your input Counts Matrix. (Default: \code{NULL} - first
-column in the sample metadata will be used.)}
+\item{feature_id_colname}{The column from the counts data containing feature IDs. If \code{NULL}, first column is used.}
 
-\item{samples_to_rename}{If you do not have a Plot Labels Column in your sample metadata table, you can use this
-parameter to rename samples manually for display on the PCA plot. Use "Add item" to add each additional sample for
-renaming. Use the following format to describe which old name (in your sample metadata table) you want to rename to
-which new name: old_name: new_name}
+\item{sample_id_colname}{The column from sample metadata containing sample names. If \code{NULL}, first column is used.}
 
-\item{group_colname}{The column from the sample metadata containing the sample group information. This is usually a
-column showing to which experimental treatments each sample belongs (e.g. WildType, Knockout, Tumor, Normal,
-Before, After, etc.).}
+\item{samples_to_rename}{optional named mapping in \code{old_name: new_name} format for display labels.}
 
-\item{label_colname}{The column from the sample metadata containing the sample labels as you wish them to appear in
-the plots produced by this template. This can be the same Sample Names Column. However, you may desire different
-labels to display on your figure (e.g. shorter labels are sometimes preferred on plots). In that case, select the
-column with your preferred Labels here. The selected column should contain unique names for each sample. (Default:
-\code{NULL} -- \code{sample_id_colname} will be used.)}
+\item{group_colname}{The column from sample metadata containing sample group information.}
 
-\item{principal_components}{vector with numbered principal components to plot (Default: \code{c(1,2,3)})}
+\item{label_colname}{The column from sample metadata containing sample labels.}
+
+\item{principal_components}{vector with numbered principal components to plot}
 
 \item{point_size}{size for \code{ggplot2::geom_point()}}
 
-\item{label_font_size}{label font size for the PCA plot}
+\item{label_font_size}{font size used for labels in the interactive figure.}
 
-\item{color_values}{vector of colors as hex values or names recognized by R}
+\item{log_transform}{If \code{TRUE}, apply \code{log(x + log_transform_pseudocount, base = log_transform_base)} to sample
+count columns before PCA. Use this for count-like data such as raw, clean, filt, or CPM-like counts; leave it
+\code{FALSE} for already normalized/log-scale or batch-corrected values to avoid double transformation.}
+
+\item{log_transform_pseudocount}{Pseudocount added before log-transforming counts when \code{log_transform} is
+\code{TRUE}.}
+
+\item{log_transform_base}{Logarithm base to use when \code{log_transform} is \code{TRUE}. Use a numeric value, or \code{"e"},
+\code{"ln"}, or \code{"natural"} for natural log. Default is \code{"ln"} to match the original PCA transform.}
+
+\item{color_values}{vector of colors as hex values or names recognized by R. Unnamed colors are assigned by factor
+level order when the grouping column is a factor; otherwise, they follow the order in which groups first appear in
+the metadata column. Defaults to \code{NULL}; when \code{NULL}, \code{mosuite_palette} is used for \code{data.frame} dispatch and
+stored colors are used for \code{multiOmicDataSet} dispatch.}
 
 \item{plot_title}{title for the plot}
+
+\item{plot_filename}{output filename when saving plots.}
+
+\item{print_plots}{whether to print plot to the active graphics device.}
+
+\item{save_plots}{whether to save plot to disk.}
+
+\item{plots_subdir}{output subdirectory for saved plots.}
+
+\item{...}{additional arguments passed to methods}
 }
 \value{
 \code{plotly::plot_ly} figure
 }
 \description{
+Perform and plot a 3D Principal Components Analysis
+
 3D PCA for counts dataframe
 }
 \seealso{
-\link{plot_pca} generic
+Other moo methods:
+\code{\link[=batch_correct_counts]{batch_correct_counts()}},
+\code{\link[=calc_cpm]{calc_cpm()}},
+\code{\link[=clean_raw_counts]{clean_raw_counts()}},
+\code{\link[=diff_counts]{diff_counts()}},
+\code{\link[=extract_counts]{extract_counts()}},
+\code{\link[=filter_counts]{filter_counts()}},
+\code{\link[=filter_diff]{filter_diff()}},
+\code{\link[=normalize_counts]{normalize_counts()}},
+\code{\link[=plot_corr_heatmap]{plot_corr_heatmap()}},
+\code{\link[=plot_expr_heatmap]{plot_expr_heatmap()}},
+\code{\link[=plot_histogram]{plot_histogram()}},
+\code{\link[=plot_pca]{plot_pca()}},
+\code{\link[=plot_pca_2d]{plot_pca_2d()}},
+\code{\link[=plot_read_depth]{plot_read_depth()}},
+\code{\link[=plot_venn_diagram]{plot_venn_diagram()}},
+\code{\link[=plot_volcano_enhanced]{plot_volcano_enhanced()}},
+\code{\link[=plot_volcano_summary]{plot_volcano_summary()}},
+\code{\link[=run_deseq2]{run_deseq2()}},
+\code{\link[=set_color_pal]{set_color_pal()}},
+\code{\link[=set_default_colors]{set_default_colors()}}
 
-Other PCA functions: 
-\code{\link{calc_pca}()},
-\code{\link{plot_pca}()},
-\code{\link{plot_pca_2d}()}
+Other PCA functions:
+\code{\link[=calc_pca]{calc_pca()}},
+\code{\link[=plot_pca]{plot_pca()}},
+\code{\link[=plot_pca_2d]{plot_pca_2d()}}
 }
 \concept{PCA functions}
+\concept{moo methods}

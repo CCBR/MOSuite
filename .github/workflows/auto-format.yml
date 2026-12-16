@@ -4,9 +4,6 @@ on:
   workflow_dispatch:
   pull_request:
 
-env:
-  GH_TOKEN: ${{ github.token }}
-
 permissions:
   contents: write
   pull-requests: write
@@ -17,24 +14,38 @@ concurrency:
 
 jobs:
   auto-format:
+    if: github.event_name != 'pull_request' || github.event.pull_request.user.login != 'dependabot[bot]'
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v4
-        if: github.event_name == 'pull_request'
+      - name: Generate a token
+        id: generate-token
+        uses: actions/create-github-app-token@v3
         with:
-          fetch-depth: 0
-          ref: ${{ github.head_ref }}
-      - uses: actions/checkout@v4
-        if: github.event_name == 'push'
-        with:
-          fetch-depth: 0
-          ref: ${{ github.ref_name }}
+          client-id: ${{ vars.CCBR_BOT_CLIENT_ID }}
+          private-key: ${{ secrets.CCBR_BOT_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
 
-      - uses: CCBR/actions/install-r-pak@main
+      - uses: actions/checkout@v7
         with:
-          r-version: 4.4
-          versions-file: .github/package-versions.txt
+          token: ${{ steps.generate-token.outputs.token }}
+          fetch-depth: 0
+          ref: ${{ github.event_name == 'pull_request' && github.head_ref ||
+            github.ref_name }}
+
+      - name: git config
+        run: |
+          git config --global user.name "CCBR-bot"
+          git config --global user.email "258092125+ccbr-bot@users.noreply.github.com"
+
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: "4.5"
+          use-public-rspm: true
+
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          extra-packages: local::.
           needs: dev
 
       - name: render README.Rmd & docs
@@ -63,12 +74,18 @@ jobs:
           args: "--format codemeta --outfile codemeta.json"
 
       - name: format
-        uses: pre-commit/action@v3.0.1
-        continue-on-error: true
+        run: |
+          python -m pip install pre-commit
+          git add --all
+          if ! pre-commit run --show-diff-on-failure --color=always --all-files; then
+            if git diff --quiet; then
+              exit 1
+            fi
+            pre-commit run --show-diff-on-failure --color=always --all-files
+          fi
 
       - name: commit & push
         run: |
-          git config --global user.name "github-actions[bot]"
-          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add .
-          git commit -m "ci: 🤖 auto-format" && git push || echo "nothing to commit"
+          git commit -m "ci: 🤖 auto-format" || echo "nothing to commit"
+          git push || echo "nothing to push"

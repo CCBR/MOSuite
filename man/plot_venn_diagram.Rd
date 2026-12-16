@@ -2,10 +2,12 @@
 % Please edit documentation in R/plot_venn_diagram.R
 \name{plot_venn_diagram}
 \alias{plot_venn_diagram}
+\alias{plot_venn_diagram,MOObject::multiOmicDataSet-method}
+\alias{plot_venn_diagram,data.frame-method}
 \title{Plot a venn diagram, UpSet plot, or table of intersections}
 \usage{
 plot_venn_diagram(
-  diff_summary_dat,
+  moo_diff_summary_dat,
   feature_id_colname = NULL,
   contrasts_colname = "Contrast",
   select_contrasts = c(),
@@ -39,16 +41,90 @@ plot_venn_diagram(
   save_plots = options::opt("save_plots"),
   plots_subdir = "diff"
 )
+
+## S7 method for class <MOObject::multiOmicDataSet>
+\special{plot_venn_diagram(
+  moo_diff_summary_dat,
+  feature_id_colname = NULL,
+  contrasts_colname = "Contrast",
+  select_contrasts = c(),
+  plot_type = "Venn diagram",
+  intersection_ids = c(),
+  venn_force_unique = TRUE,
+  venn_numbers_format = "raw",
+  venn_significant_digits = 2,
+  venn_fill_colors = c("darkgoldenrod2", "darkolivegreen2", "mediumpurple3",
+    "darkorange2", "lightgreen"),
+  venn_fill_transparency = 0.2,
+  venn_border_colors = "fill colors",
+  venn_font_size_for_category_names = 3,
+  venn_category_names_distance = c(),
+  venn_category_names_position = c(),
+  venn_font_size_for_counts = 6,
+  venn_outer_margin = 0,
+  intersections_order = "degree",
+  display_empty_intersections = FALSE,
+  intersection_bar_color = "steelblue4",
+  intersection_point_size = 2.2,
+  intersection_line_width = 0.7,
+  table_font_size = 0.7,
+  table_content = "all intersections",
+  graphics_device = grDevices::png,
+  dpi = 300,
+  image_width = 4000,
+  image_height = 3000,
+  plot_filename = "venn_diagram.png",
+  print_plots = options::opt("print_plots"),
+  save_plots = options::opt("save_plots"),
+  plots_subdir = "diff"
+)}
+
+## S7 method for class <data.frame>
+\special{plot_venn_diagram(
+  moo_diff_summary_dat,
+  feature_id_colname = NULL,
+  contrasts_colname = "Contrast",
+  select_contrasts = c(),
+  plot_type = "Venn diagram",
+  intersection_ids = c(),
+  venn_force_unique = TRUE,
+  venn_numbers_format = "raw",
+  venn_significant_digits = 2,
+  venn_fill_colors = c("darkgoldenrod2", "darkolivegreen2", "mediumpurple3",
+    "darkorange2", "lightgreen"),
+  venn_fill_transparency = 0.2,
+  venn_border_colors = "fill colors",
+  venn_font_size_for_category_names = 3,
+  venn_category_names_distance = c(),
+  venn_category_names_position = c(),
+  venn_font_size_for_counts = 6,
+  venn_outer_margin = 0,
+  intersections_order = "degree",
+  display_empty_intersections = FALSE,
+  intersection_bar_color = "steelblue4",
+  intersection_point_size = 2.2,
+  intersection_line_width = 0.7,
+  table_font_size = 0.7,
+  table_content = "all intersections",
+  graphics_device = grDevices::png,
+  dpi = 300,
+  image_width = 4000,
+  image_height = 3000,
+  plot_filename = "venn_diagram.png",
+  print_plots = options::opt("print_plots"),
+  save_plots = options::opt("save_plots"),
+  plots_subdir = "diff"
+)}
 }
 \arguments{
-\item{diff_summary_dat}{Summarized differential expression analysis}
+\item{moo_diff_summary_dat}{Summarized differential expression analysis}
 
 \item{feature_id_colname}{The column from the counts data containing the Feature IDs (Usually Gene or Protein ID).
 This is usually the first column of your input Counts Matrix. Only columns of Text type from your input Counts
 Matrix will be available to select for this parameter. (Default: \code{NULL} - first column in the counts matrix will be
 used.)}
 
-\item{contrasts_colname}{Name of the column in \code{diff_summary_dat} that contains the contrast names (default:
+\item{contrasts_colname}{Name of the column in \code{moo_diff_summary_dat} that contains the contrast names (default:
 "Contrast")}
 
 \item{select_contrasts}{A vector of contrast names to select for the plot. If empty, all contrasts are used.}
@@ -100,26 +176,52 @@ same colors as \code{venn_fill_colors})}
 
 \item{dpi}{dots-per-inch of the output image (see \code{ggsave()}) - only used if save_plots is TRUE}
 
-\item{image_width}{output image width in pixels - only used if save_plots is TRUE}
+\item{image_width}{output image width in inches - only used if save_plots is TRUE. Default: 10}
 
-\item{image_height}{output image height in pixels - only used if save_plots is TRUE}
+\item{image_height}{output image height in inches - only used if save_plots is TRUE. Default: 10}
 
-\item{plot_filename}{plot output filename - only used if save_plots is TRUE}
+\item{plot_filename}{plot output filename - only used if save_plots is TRUE. When multiple comparisons are saved
+separately, the comparison name is appended before the file extension.}
 
 \item{print_plots}{Whether to print plots during analysis (Defaults to \code{FALSE}, overwritable using option 'moo_print_plots' or environment variable 'MOO_PRINT_PLOTS')}
 
-\item{save_plots}{Whether to save plots to files during analysis (Defaults to \code{FALSE}, overwritable using option 'moo_save_plots' or environment variable 'MOO_SAVE_PLOTS')}
+\item{save_plots}{Whether to save plots to files during analysis (Defaults to \code{TRUE}, overwritable using option 'moo_save_plots' or environment variable 'MOO_SAVE_PLOTS')}
 
-\item{plots_subdir}{subdirectory in where plots will be saved if \code{save_plots} is \code{TRUE}}
+\item{plots_subdir}{subdirectory in \verb{figures/} where plots will be saved if \code{save_plots} is \code{TRUE}}
 }
 \description{
-generates Venn diagram of intersections across a series of sets (e.g., intersections of significant genes across
+Generates Venn diagram of intersections across a series of sets (e.g., intersections of significant genes across
 tested contrasts). This Venn diagram is available for up to five sets; Intersection plot is available for any number
 of sets. Specific sets can be selected for the visualizations and the returned dataset may include all (default) or
 specified intersections.
+An S7 generic with methods for \code{multiOmicDataSet} and \code{data.frame}.
 }
 \examples{
 plot_venn_diagram(nidap_volcano_summary_dat, print_plots = TRUE)
 
 }
+\seealso{
+Other moo methods:
+\code{\link[=batch_correct_counts]{batch_correct_counts()}},
+\code{\link[=calc_cpm]{calc_cpm()}},
+\code{\link[=clean_raw_counts]{clean_raw_counts()}},
+\code{\link[=diff_counts]{diff_counts()}},
+\code{\link[=extract_counts]{extract_counts()}},
+\code{\link[=filter_counts]{filter_counts()}},
+\code{\link[=filter_diff]{filter_diff()}},
+\code{\link[=normalize_counts]{normalize_counts()}},
+\code{\link[=plot_corr_heatmap]{plot_corr_heatmap()}},
+\code{\link[=plot_expr_heatmap]{plot_expr_heatmap()}},
+\code{\link[=plot_histogram]{plot_histogram()}},
+\code{\link[=plot_pca]{plot_pca()}},
+\code{\link[=plot_pca_2d]{plot_pca_2d()}},
+\code{\link[=plot_pca_3d]{plot_pca_3d()}},
+\code{\link[=plot_read_depth]{plot_read_depth()}},
+\code{\link[=plot_volcano_enhanced]{plot_volcano_enhanced()}},
+\code{\link[=plot_volcano_summary]{plot_volcano_summary()}},
+\code{\link[=run_deseq2]{run_deseq2()}},
+\code{\link[=set_color_pal]{set_color_pal()}},
+\code{\link[=set_default_colors]{set_default_colors()}}
+}
+\concept{moo methods}
 \keyword{plotters}

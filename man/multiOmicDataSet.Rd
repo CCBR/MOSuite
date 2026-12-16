@@ -2,7 +2,7 @@
 % Please edit documentation in R/0_mo-class.R
 \name{multiOmicDataSet}
 \alias{multiOmicDataSet}
-\title{multiOmicDataSet class}
+\title{\code{multiOmicDataSet} class}
 \usage{
 multiOmicDataSet(sample_metadata, anno_dat, counts_lst, analyses_lst = list())
 }
@@ -20,11 +20,17 @@ the \code{sample_meta}.}
 \item{analyses_lst}{named list of analysis results, e.g. DESeq results object}
 }
 \description{
-multiOmicDataSet class
+Re-exported from \link[MOObject:multiOmicDataSet]{MOObject::multiOmicDataSet} -- view the MOObject docs for details.
 }
 \seealso{
-Other moo constructors: 
-\code{\link{create_multiOmicDataSet_from_dataframes}()},
-\code{\link{create_multiOmicDataSet_from_files}()}
+\link[MOObject:multiOmicDataSet]{MOObject::multiOmicDataSet}
+
+Other moo IO:
+\code{\link[=create_multiOmicDataSet_from_dataframes]{create_multiOmicDataSet_from_dataframes()}},
+\code{\link[=create_multiOmicDataSet_from_files]{create_multiOmicDataSet_from_files()}},
+\code{\link[=read_multiOmicDataSet]{read_multiOmicDataSet()}},
+\code{\link[=read_multiOmicDataSet_properties]{read_multiOmicDataSet_properties()}},
+\code{\link[=write_multiOmicDataSet]{write_multiOmicDataSet()}},
+\code{\link[=write_multiOmicDataSet_properties]{write_multiOmicDataSet_properties()}}
 }
-\concept{moo constructors}
+\concept{moo IO}

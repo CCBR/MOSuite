@@ -6,7 +6,6 @@
 \usage{
 diff_counts(
   moo,
-  diff_method = "limma",
   count_type = "filt",
   sub_count_type = NULL,
   sample_id_colname = NULL,
@@ -26,8 +25,6 @@ diff_counts(
 \arguments{
 \item{moo}{multiOmicDataSet object (see \code{create_multiOmicDataSet_from_dataframes()})}
 
-\item{diff_method}{method for differential analysis (Default: "limma")}
-
 \item{count_type}{the type of counts to use -- must be a name in the counts slot (\code{moo@counts})}
 
 \item{sub_count_type}{if \code{count_type} is a list, specify the sub count type within the list. (Default: \code{NULL})}
@@ -45,8 +42,9 @@ used.)}
 you could choose to remove certain samples. Samples excluded here will be removed in this step and from further
 analysis downstream of this step. (Default: \code{NULL} - all sample IDs in \code{moo@sample_meta} will be used.)}
 
-\item{covariates_colnames}{Columns to be used as covariates in linear modeling. Must include column from "Contrast
-Variable". Most commonly your covariate will be group and batch (if you have different batches in your data).}
+\item{covariates_colnames}{The column name(s) from the sample metadata containing variable(s) of interest, such as
+phenotype. Most commonly this will be the same column selected for your Groups Column. Some experimental designs
+may require that you add additional covariate columns here.}
 
 \item{contrast_colname}{The column in the metadata that contains the group variables you wish to find differential
 expression between. Up to 2 columns (2-factor analysis) can be used.}
@@ -62,12 +60,12 @@ contrast(s)}
 
 \item{print_plots}{Whether to print plots during analysis (Defaults to \code{FALSE}, overwritable using option 'moo_print_plots' or environment variable 'MOO_PRINT_PLOTS')}
 
-\item{save_plots}{Whether to save plots to files during analysis (Defaults to \code{FALSE}, overwritable using option 'moo_save_plots' or environment variable 'MOO_SAVE_PLOTS')}
+\item{save_plots}{Whether to save plots to files during analysis (Defaults to \code{TRUE}, overwritable using option 'moo_save_plots' or environment variable 'MOO_SAVE_PLOTS')}
 
-\item{plots_subdir}{subdirectory in where plots will be saved if \code{save_plots} is \code{TRUE}}
+\item{plots_subdir}{subdirectory in \verb{figures/} where plots will be saved if \code{save_plots} is \code{TRUE}}
 }
 \value{
-\code{multiOmicDataSet} with \code{diff} added to the \code{analyses} slot (i.e. \code{moo@analyses$limma$diff})
+\code{multiOmicDataSet} with \code{diff} added to the \code{analyses} slot (i.e. \code{moo@analyses[["diff"]]})
 }
 \description{
 Differential expression analysis
@@ -81,7 +79,7 @@ moo <- multiOmicDataSet(
     "clean" = as.data.frame(nidap_clean_raw_counts),
     "filt" = as.data.frame(nidap_filtered_counts)
   )
-) \%>\%
+) |>
   diff_counts(
     count_type = "filt",
     sub_count_type = NULL,
@@ -92,21 +90,37 @@ moo <- multiOmicDataSet(
     contrasts = c("B-A", "C-A", "B-C"),
     voom_normalization_method = "quantile",
   )
-head(moo@analyses$limma$diff)
+head(moo@analyses$diff)
 }
 \seealso{
-Other moo methods: 
-\code{\link{batch_correct_counts}()},
-\code{\link{clean_raw_counts}()},
-\code{\link{filter_counts}()},
-\code{\link{filter_diff}()},
-\code{\link{normalize_counts}()},
-\code{\link{plot_corr_heatmap}()},
-\code{\link{plot_expr_heatmap}()},
-\code{\link{plot_histogram}()},
-\code{\link{plot_pca}()},
-\code{\link{plot_read_depth}()},
-\code{\link{run_deseq}()},
-\code{\link{set_color_pal}()}
+Other moo methods:
+\code{\link[=batch_correct_counts]{batch_correct_counts()}},
+\code{\link[=calc_cpm]{calc_cpm()}},
+\code{\link[=clean_raw_counts]{clean_raw_counts()}},
+\code{\link[=extract_counts]{extract_counts()}},
+\code{\link[=filter_counts]{filter_counts()}},
+\code{\link[=filter_diff]{filter_diff()}},
+\code{\link[=normalize_counts]{normalize_counts()}},
+\code{\link[=plot_corr_heatmap]{plot_corr_heatmap()}},
+\code{\link[=plot_expr_heatmap]{plot_expr_heatmap()}},
+\code{\link[=plot_histogram]{plot_histogram()}},
+\code{\link[=plot_pca]{plot_pca()}},
+\code{\link[=plot_pca_2d]{plot_pca_2d()}},
+\code{\link[=plot_pca_3d]{plot_pca_3d()}},
+\code{\link[=plot_read_depth]{plot_read_depth()}},
+\code{\link[=plot_venn_diagram]{plot_venn_diagram()}},
+\code{\link[=plot_volcano_enhanced]{plot_volcano_enhanced()}},
+\code{\link[=plot_volcano_summary]{plot_volcano_summary()}},
+\code{\link[=run_deseq2]{run_deseq2()}},
+\code{\link[=set_color_pal]{set_color_pal()}},
+\code{\link[=set_default_colors]{set_default_colors()}}
+
+Other main analysis:
+\code{\link[=batch_correct_counts]{batch_correct_counts()}},
+\code{\link[=clean_raw_counts]{clean_raw_counts()}},
+\code{\link[=filter_counts]{filter_counts()}},
+\code{\link[=filter_diff]{filter_diff()}},
+\code{\link[=normalize_counts]{normalize_counts()}}
 }
+\concept{main analysis}
 \concept{moo methods}

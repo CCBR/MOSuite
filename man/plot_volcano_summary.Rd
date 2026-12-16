@@ -2,12 +2,15 @@
 % Please edit documentation in R/plot_volcano_summary.R
 \name{plot_volcano_summary}
 \alias{plot_volcano_summary}
-\title{Volcano Plot - Summary [CC Produces one volcano plot for each tested contrast in the input DEG table.}
+\alias{plot_volcano_summary,MOObject::multiOmicDataSet-method}
+\alias{plot_volcano_summary,data.frame-method}
+\title{Volcano Plot - Summary}
 \usage{
 plot_volcano_summary(
   moo_diff,
   feature_id_colname = NULL,
-  signif_colname = "pval",
+  change_colname = NULL,
+  signif_colname = NULL,
   signif_threshold = 0.05,
   change_threshold = 1,
   value_to_sort_the_output_dataset = "t-statistic",
@@ -15,60 +18,166 @@ plot_volcano_summary(
   add_features = FALSE,
   label_features = FALSE,
   custom_gene_list = "",
+  label_significant_features_only = TRUE,
   default_label_color = "black",
-  custom_label_color = "green3",
-  label_x_adj = 0.2,
-  label_y_adj = 0.2,
-  line_thickness = 0.5,
-  label_font_size = 4,
-  label_font_type = 1,
-  displace_feature_labels = FALSE,
-  custom_gene_list_special_label_displacement = "",
-  special_label_displacement_x_axis = 2,
-  special_label_displacement_y_axis = 2,
-  color_of_signif_threshold_line = "blue",
-  color_of_non_significant_features = "black",
-  color_of_logfold_change_threshold_line = "red",
-  color_of_features_meeting_only_signif_threshold = "lightgoldenrod2",
-  color_for_features_meeting_pvalue_and_foldchange_thresholds = "red",
+  custom_label_color = "black",
+  label_font_size = 7,
+  draw_connectors = FALSE,
+  change_sig_name = "p-value",
+  change_lfc_name = "log2FC",
+  title = "Volcano Plots",
+  title_font_size = 24,
+  use_custom_lab = FALSE,
+  color_of_signif_threshold_line = "black",
+  color_of_non_significant_features = "grey30",
+  color_of_logfold_change_threshold_line = "forestgreen",
+  color_of_features_meeting_only_signif_threshold = "royalblue",
+  color_for_features_meeting_pvalue_and_foldchange_thresholds = "red2",
   flip_vplot = FALSE,
   use_default_x_axis_limit = TRUE,
   x_axis_limit = 5,
   use_default_y_axis_limit = TRUE,
   y_axis_limit = 10,
   point_size = 2,
+  axis_lab_size = 24,
+  axis_tick_lab_size = 16,
   add_deg_columns = c("FC", "logFC", "tstat", "pval", "adjpval"),
   graphics_device = grDevices::png,
-  image_width = 15,
-  image_height = 15,
+  image_width = 10,
+  image_height = 10,
   dpi = 300,
   use_default_grid_layout = TRUE,
   number_of_rows_in_grid_layout = 1,
-  aspect_ratio = 0,
-  plot_filename = "volcano.png",
+  plot_filename = "volcano_summary.png",
   print_plots = options::opt("print_plots"),
   save_plots = options::opt("save_plots"),
-  plots_subdir = "figures"
+  plots_subdir = "diff"
 )
+
+## S7 method for class <MOObject::multiOmicDataSet>
+\special{plot_volcano_summary(
+  moo_diff,
+  feature_id_colname = NULL,
+  change_colname = NULL,
+  signif_colname = NULL,
+  signif_threshold = 0.05,
+  change_threshold = 1,
+  value_to_sort_the_output_dataset = "t-statistic",
+  num_features_to_label = 30,
+  add_features = FALSE,
+  label_features = FALSE,
+  custom_gene_list = "",
+  label_significant_features_only = TRUE,
+  default_label_color = "black",
+  custom_label_color = "black",
+  label_font_size = 7,
+  draw_connectors = FALSE,
+  change_sig_name = "p-value",
+  change_lfc_name = "log2FC",
+  title = "Volcano Plots",
+  title_font_size = 24,
+  use_custom_lab = FALSE,
+  color_of_signif_threshold_line = "black",
+  color_of_non_significant_features = "grey30",
+  color_of_logfold_change_threshold_line = "forestgreen",
+  color_of_features_meeting_only_signif_threshold = "royalblue",
+  color_for_features_meeting_pvalue_and_foldchange_thresholds = "red2",
+  flip_vplot = FALSE,
+  use_default_x_axis_limit = TRUE,
+  x_axis_limit = 5,
+  use_default_y_axis_limit = TRUE,
+  y_axis_limit = 10,
+  point_size = 2,
+  axis_lab_size = 24,
+  axis_tick_lab_size = 16,
+  add_deg_columns = c("FC", "logFC", "tstat", "pval", "adjpval"),
+  graphics_device = grDevices::png,
+  image_width = 10,
+  image_height = 10,
+  dpi = 300,
+  use_default_grid_layout = TRUE,
+  number_of_rows_in_grid_layout = 1,
+  plot_filename = "volcano_summary.png",
+  print_plots = options::opt("print_plots"),
+  save_plots = options::opt("save_plots"),
+  plots_subdir = "diff"
+)}
+
+## S7 method for class <data.frame>
+\special{plot_volcano_summary(
+  moo_diff,
+  feature_id_colname = NULL,
+  change_colname = NULL,
+  signif_colname = NULL,
+  signif_threshold = 0.05,
+  change_threshold = 1,
+  value_to_sort_the_output_dataset = "t-statistic",
+  num_features_to_label = 30,
+  add_features = FALSE,
+  label_features = FALSE,
+  custom_gene_list = "",
+  label_significant_features_only = TRUE,
+  default_label_color = "black",
+  custom_label_color = "black",
+  label_font_size = 7,
+  draw_connectors = FALSE,
+  change_sig_name = "p-value",
+  change_lfc_name = "log2FC",
+  title = "Volcano Plots",
+  title_font_size = 24,
+  use_custom_lab = FALSE,
+  color_of_signif_threshold_line = "black",
+  color_of_non_significant_features = "grey30",
+  color_of_logfold_change_threshold_line = "forestgreen",
+  color_of_features_meeting_only_signif_threshold = "royalblue",
+  color_for_features_meeting_pvalue_and_foldchange_thresholds = "red2",
+  flip_vplot = FALSE,
+  use_default_x_axis_limit = TRUE,
+  x_axis_limit = 5,
+  use_default_y_axis_limit = TRUE,
+  y_axis_limit = 10,
+  point_size = 2,
+  axis_lab_size = 24,
+  axis_tick_lab_size = 16,
+  add_deg_columns = c("FC", "logFC", "tstat", "pval", "adjpval"),
+  graphics_device = grDevices::png,
+  image_width = 10,
+  image_height = 10,
+  dpi = 300,
+  use_default_grid_layout = TRUE,
+  number_of_rows_in_grid_layout = 1,
+  plot_filename = "volcano_summary.png",
+  print_plots = options::opt("print_plots"),
+  save_plots = options::opt("save_plots"),
+  plots_subdir = "diff"
+)}
 }
 \arguments{
-\item{moo_diff}{Differential expression analysis result from one or more contrasts}
+\item{moo_diff}{multiOmicDataSet or differential expression analysis result data frame.}
 
 \item{feature_id_colname}{The column from the counts data containing the Feature IDs (Usually Gene or Protein ID).
 This is usually the first column of your input Counts Matrix. Only columns of Text type from your input Counts
 Matrix will be available to select for this parameter. (Default: \code{NULL} - first column in the counts matrix will be
 used.)}
 
-\item{signif_colname}{column name of significance values (e.g., adjusted p-values or FDR). This column will be used
-to determine which points are considered significant in the volcano plot.}
+\item{change_colname}{Character vector of full logFC column names, one per
+contrast (e.g. \code{c("B-A_logFC", "C-A_logFC")}). Defaults to \code{NULL}, which
+auto-detects all columns ending in \verb{_logFC}.}
 
-\item{signif_threshold}{Numeric value specifying the significance cutoff for p-values (i.e. filters on
-\code{signif_colname})}
+\item{signif_colname}{Character vector of full significance column names, one
+per contrast (e.g. \code{c("B-A_adjpval", "C-A_adjpval")}). Defaults to \code{NULL},
+which auto-detects corresponding columns by checking for \verb{_adjpval} first,
+then \verb{_pval}, for each contrast in \code{change_colname}.}
+
+\item{signif_threshold}{Numeric significance threshold (p-value or adjusted p-value cutoff). Features meet this
+threshold when their value is less than the cutoff (exclusive). Default: 0.05}
 
 \item{change_threshold}{Numeric value specifying the fold change cutoff for significance (i.e. filters on
-\code{change_colname})}
+\code{change_colname}). Features meet this threshold when the absolute value is greater than the cutoff (exclusive).
+Default: 1.0}
 
-\item{value_to_sort_the_output_dataset}{How to sort the output dataset. Options are "fold-change" or "p-value".}
+\item{value_to_sort_the_output_dataset}{How to sort the output dataset. Options are "fold-change", "p-value", or
+"t-statistic".}
 
 \item{num_features_to_label}{Number of top features/genes to label in the volcano plot. Default is 30.}
 
@@ -82,43 +191,41 @@ Features to Label" parameter.}
 \item{custom_gene_list}{Provide a list of features (comma separated) to be labeled on the volcano plot. You must
 toggle one of the following ON to see these labels: "Add features" or "Label Only My Feature List".}
 
+\item{label_significant_features_only}{If \code{TRUE}, automatic labels are selected only from features that pass both
+the significance and fold-change thresholds.}
+
 \item{default_label_color}{Set the color for the text used to add feature (gene) name labels to points.}
 
 \item{custom_label_color}{Set the color for the specific list of features (features) provided in the "Feature List"
 parameter.}
 
-\item{label_x_adj}{adjust position of the labels on the x-axis. Default: 0.2}
+\item{label_font_size}{Set the font size of the labels. Default: 7}
 
-\item{label_y_adj}{adjust position of the labels on the y-axis. Default: 0.2}
+\item{draw_connectors}{If \code{TRUE}, draw connector lines from labels to their points and spread labels to reduce
+overlap.}
 
-\item{line_thickness}{Set the thickness of the lines in the plot. Default: 0.5}
+\item{change_sig_name}{Name for the significance column in the plot. Default is "p-value".}
 
-\item{label_font_size}{Set the font size of the labels. Default: 4}
+\item{change_lfc_name}{Name for the fold change column in the plot. Default is "log2FC".}
 
-\item{label_font_type}{Set the font type of the labels. Default: 1}
+\item{title}{Title of the plot. Default is "Volcano Plots".}
 
-\item{displace_feature_labels}{Set to TRUE to displace gene labels. Default: FALSE. Set TRUE if you want to displace
-the feature (gene) label for a specific set of features. Make sure to use custom x- and y- limits and give
-sufficient space for displacement; otherwise other labels than the desired ones will appear displaced.}
+\item{title_font_size}{Size of the plot title. Default: 24}
 
-\item{custom_gene_list_special_label_displacement}{Provide a list of features (comma separated) for which you want
-special displacement of the feature label.}
+\item{use_custom_lab}{If TRUE, uses custom labels for the plot axes, set by \code{change_sig_name} and
+\code{change_lfc_name}.}
 
-\item{special_label_displacement_x_axis}{Displacement of the feature label on the x-axis. Default: 2}
+\item{color_of_signif_threshold_line}{Color of the significance threshold line. Default: "black"}
 
-\item{special_label_displacement_y_axis}{Displacement of the feature label on the y-axis. Default: 2}
+\item{color_of_non_significant_features}{Color of the non-significant features. Default: "grey30"}
 
-\item{color_of_signif_threshold_line}{Color of the significance threshold line. Default: "blue"}
-
-\item{color_of_non_significant_features}{Color of the non-significant features. Default: "black"}
-
-\item{color_of_logfold_change_threshold_line}{Color of the log fold change threshold line. Default: "red"}
+\item{color_of_logfold_change_threshold_line}{Color of the log fold change threshold line. Default: "forestgreen"}
 
 \item{color_of_features_meeting_only_signif_threshold}{Color of the features that meet only the significance
-threshold. Default: "lightgoldenrod2"}
+threshold. Default: "royalblue"}
 
 \item{color_for_features_meeting_pvalue_and_foldchange_thresholds}{Color of the features that meet both the p-value
-and fold change thresholds. Default: "red"}
+and fold change thresholds. Default: "red2"}
 
 \item{flip_vplot}{Set to TRUE to flip the fold change values so that the volcano plot looks like a comparison was
 B-A. Default: FALSE}
@@ -133,13 +240,18 @@ B-A. Default: FALSE}
 
 \item{point_size}{Size of the points in the plot. Default: 1}
 
-\item{add_deg_columns}{Add additional columns from the DEG analysis to the output dataset. Default: FALSE}
+\item{axis_lab_size}{Size of the axis labels. Default: 24}
+
+\item{axis_tick_lab_size}{Size of the axis tick labels. Default: 16}
+
+\item{add_deg_columns}{Add additional columns from the DEG analysis to the
+output dataset. Default: \verb{"FC", "logFC", "tstat", "pval", "adjpval"}}
 
 \item{graphics_device}{passed to \code{ggsave(device)}. Default: \code{grDevices::png}}
 
-\item{image_width}{output image width in pixels - only used if save_plots is TRUE}
+\item{image_width}{output image width in inches - only used if save_plots is TRUE. Default: 10}
 
-\item{image_height}{output image height in pixels - only used if save_plots is TRUE}
+\item{image_height}{output image height in inches - only used if save_plots is TRUE. Default: 10}
 
 \item{dpi}{dots-per-inch of the output image (see \code{ggsave()}) - only used if save_plots is TRUE}
 
@@ -147,24 +259,48 @@ B-A. Default: FALSE}
 
 \item{number_of_rows_in_grid_layout}{Number of rows in the grid layout. Default: 1}
 
-\item{aspect_ratio}{Aspect ratio of the output image. Default: 4/3}
-
 \item{plot_filename}{Filename for the output plot. Default: "volcano_plot.png"}
 
 \item{print_plots}{Whether to print plots during analysis (Defaults to \code{FALSE}, overwritable using option 'moo_print_plots' or environment variable 'MOO_PRINT_PLOTS')}
 
-\item{save_plots}{Whether to save plots to files during analysis (Defaults to \code{FALSE}, overwritable using option 'moo_save_plots' or environment variable 'MOO_SAVE_PLOTS')}
+\item{save_plots}{Whether to save plots to files during analysis (Defaults to \code{TRUE}, overwritable using option 'moo_save_plots' or environment variable 'MOO_SAVE_PLOTS')}
 
-\item{plots_subdir}{subdirectory in where plots will be saved if \code{save_plots} is \code{TRUE}}
+\item{plots_subdir}{subdirectory in \verb{figures/} where plots will be saved if \code{save_plots} is \code{TRUE}}
 }
 \description{
+Produces one volcano plot for each tested contrast in the input DEG table.
 It can be sorted by either fold change, t-statistic, or p-value. The returned dataset includes one row for each
 significant gene in each contrast, and contains columns from the DEG analysis of that contrast as well as columns
 useful to the Venn diagram template downstream.
+An S7 generic with methods for \code{multiOmicDataSet} and \code{data.frame}.
 }
 \examples{
 plot_volcano_summary(nidap_deg_analysis, print_plots = TRUE)
 
 }
+\seealso{
+Other moo methods:
+\code{\link[=batch_correct_counts]{batch_correct_counts()}},
+\code{\link[=calc_cpm]{calc_cpm()}},
+\code{\link[=clean_raw_counts]{clean_raw_counts()}},
+\code{\link[=diff_counts]{diff_counts()}},
+\code{\link[=extract_counts]{extract_counts()}},
+\code{\link[=filter_counts]{filter_counts()}},
+\code{\link[=filter_diff]{filter_diff()}},
+\code{\link[=normalize_counts]{normalize_counts()}},
+\code{\link[=plot_corr_heatmap]{plot_corr_heatmap()}},
+\code{\link[=plot_expr_heatmap]{plot_expr_heatmap()}},
+\code{\link[=plot_histogram]{plot_histogram()}},
+\code{\link[=plot_pca]{plot_pca()}},
+\code{\link[=plot_pca_2d]{plot_pca_2d()}},
+\code{\link[=plot_pca_3d]{plot_pca_3d()}},
+\code{\link[=plot_read_depth]{plot_read_depth()}},
+\code{\link[=plot_venn_diagram]{plot_venn_diagram()}},
+\code{\link[=plot_volcano_enhanced]{plot_volcano_enhanced()}},
+\code{\link[=run_deseq2]{run_deseq2()}},
+\code{\link[=set_color_pal]{set_color_pal()}},
+\code{\link[=set_default_colors]{set_default_colors()}}
+}
+\concept{moo methods}
 \keyword{plotters}
 \keyword{volcano}
