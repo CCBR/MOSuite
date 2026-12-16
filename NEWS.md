@@ -1,5 +1,7 @@
 ## MOSuite development version
 
+- Fix partial named color overrides so colors stay assigned to their named groups. (#302, @kelly-sovacool)
+
 ## MOSuite 0.5.1
 
 - Report an error instead of choosing the first file when the MOO loader

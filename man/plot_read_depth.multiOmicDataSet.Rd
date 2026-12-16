@@ -14,7 +14,7 @@ Must be a name in \code{names(moo@counts[[count_type]])}.}
 
 \item{group_colname}{sample metadata column used to color bars. Leave blank to use the current single-color bar fill.}
 
-\item{color_values}{colors used when \code{group_colname} is supplied. Named vectors are matched to group values;
+\item{color_values}{colors used when \code{group_colname} is supplied. Matching names override only those groups;
 unnamed vectors follow group order and are extended with MOSuite colors when too few colors are supplied.
 Defaults to \code{NULL}; when \code{NULL}, \code{mosuite_palette} is used for \code{data.frame} dispatch and stored colors
 are used for \code{multiOmicDataSet} dispatch.}

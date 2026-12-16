@@ -83,16 +83,12 @@ S7::method(plot_pca, multiOmicDataSet) <- function(
 ) {
   counts_dat <- extract_counts(moo_counts, count_type, sub_count_type)
 
-  # when no explicit color_values are provided, use stored colors if present,
-  # otherwise recreate defaults from sample metadata.
   dots <- list(...)
-  if (is.null(dots$color_values)) {
-    group_colname <- dots$group_colname %||% "Group"
-    dots$color_values <- get_moo_default_colors(
-      moo = moo_counts,
-      colname = group_colname
-    )
-  }
+  dots$color_values <- get_moo_default_colors(
+    moo = moo_counts,
+    colname = dots$group_colname %||% "Group",
+    color_values = dots$color_values
+  )
 
   # Forward all user-supplied arguments (including the injected color_values)
   # to the data.frame dispatch without dropping or renaming any entries.
@@ -254,11 +250,11 @@ S7::method(plot_pca_2d, multiOmicDataSet) <- function(
   ...
 ) {
   counts_dat <- extract_counts(moo_counts, count_type, sub_count_type)
-  color_values <- color_values %||%
-    get_moo_default_colors(
-      moo = moo_counts,
-      colname = group_colname
-    )
+  color_values <- get_moo_default_colors(
+    moo = moo_counts,
+    colname = group_colname,
+    color_values = color_values
+  )
   return(plot_pca_2d(
     counts_dat,
     sample_metadata = moo_counts@sample_meta,
@@ -316,7 +312,7 @@ S7::method(plot_pca_2d, multiOmicDataSet) <- function(
 #' @param color_values vector of colors as hex values or names recognized by R. Unnamed colors are assigned by factor
 #'   level order when the grouping column is a factor; otherwise, they follow the order in which groups first appear in
 #'   the metadata column. Defaults to `NULL`; when `NULL`, `mosuite_palette` is used for `data.frame` dispatch and
-#'   stored colors are used for `multiOmicDataSet` dispatch.
+#'   stored colors are used for `multiOmicDataSet` dispatch. Matching names override only those groups.
 #' @param principal_components vector with numbered principal components to plot
 #' @param legend_position passed to in `legend.position` `ggplot2::theme()`
 #' @param point_size size for `ggplot2::geom_point()`
@@ -576,11 +572,11 @@ S7::method(plot_pca_3d, multiOmicDataSet) <- function(
   ...
 ) {
   counts_dat <- extract_counts(moo_counts, count_type, sub_count_type)
-  color_values <- color_values %||%
-    get_moo_default_colors(
-      moo = moo_counts,
-      colname = group_colname
-    )
+  color_values <- get_moo_default_colors(
+    moo = moo_counts,
+    colname = group_colname,
+    color_values = color_values
+  )
   return(
     plot_pca_3d(
       counts_dat,
@@ -623,7 +619,7 @@ S7::method(plot_pca_3d, multiOmicDataSet) <- function(
 #' @param color_values vector of colors as hex values or names recognized by R. Unnamed colors are assigned by factor
 #'   level order when the grouping column is a factor; otherwise, they follow the order in which groups first appear in
 #'   the metadata column. Defaults to `NULL`; when `NULL`, `mosuite_palette` is used for `data.frame` dispatch and
-#'   stored colors are used for `multiOmicDataSet` dispatch.
+#'   stored colors are used for `multiOmicDataSet` dispatch. Matching names override only those groups.
 #' @param plot_filename output filename when saving plots.
 #' @param print_plots whether to print plot to the active graphics device.
 #' @param save_plots whether to save plot to disk.

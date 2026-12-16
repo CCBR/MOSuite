@@ -58,7 +58,7 @@ plot_read_depth <- S7::new_generic(
 #'   Must be a name in `names(moo@counts[[count_type]])`.
 #' @param sample_id_colname column in sample metadata containing sample IDs.
 #' @param group_colname sample metadata column used to color bars. Leave blank to use the current single-color bar fill.
-#' @param color_values colors used when `group_colname` is supplied. Named vectors are matched to group values;
+#' @param color_values colors used when `group_colname` is supplied. Matching names override only those groups;
 #'   unnamed vectors follow group order and are extended with MOSuite colors when too few colors are supplied.
 #'   Defaults to `NULL`; when `NULL`, `mosuite_palette` is used for `data.frame` dispatch and stored colors
 #'   are used for `multiOmicDataSet` dispatch.
@@ -94,11 +94,11 @@ S7::method(plot_read_depth, multiOmicDataSet) <- function(
   if (!isTRUE(color_by_group)) {
     return(plot_read_depth(counts_dat, ...))
   }
-  color_values <- color_values %||%
-    get_moo_default_colors(
-      moo = moo_counts,
-      colname = group_colname
-    )
+  color_values <- get_moo_default_colors(
+    moo = moo_counts,
+    colname = group_colname,
+    color_values = color_values
+  )
   return(plot_read_depth(
     counts_dat,
     sample_metadata = moo_counts@sample_meta,
@@ -118,7 +118,7 @@ S7::method(plot_read_depth, multiOmicDataSet) <- function(
 #' @param sample_metadata sample metadata dataframe, required when `group_colname` is supplied.
 #' @param sample_id_colname column in sample metadata containing sample IDs.
 #' @param group_colname sample metadata column used to color bars. Leave blank to use the current single-color bar fill.
-#' @param color_values colors used when `group_colname` is supplied. Named vectors are matched to group values;
+#' @param color_values colors used when `group_colname` is supplied. Matching names override only those groups;
 #'   unnamed vectors follow group order and are extended with MOSuite colors when too few colors are supplied.
 #'   Defaults to `NULL`; when `NULL`, `mosuite_palette` is used.
 #' @param ... additional arguments (ignored; accepted for compatibility with the moo dispatch)

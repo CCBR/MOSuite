@@ -67,7 +67,7 @@ plot_corr_heatmap <- S7::new_generic("plot_corr_heatmap", "moo_counts")
 #' @param color_values vector of colors as hex values or names recognized by R. Unnamed colors are assigned by factor
 #'   level order when the grouping column is a factor; otherwise, they are assigned in the order groups first appear in
 #'   the metadata column. Defaults to `NULL`; when `NULL`, `mosuite_palette` is used for `data.frame` dispatch and
-#'   stored colors are used for `multiOmicDataSet` dispatch.
+#'   stored colors are used for `multiOmicDataSet` dispatch. Matching names override only those groups.
 #' @param ... additional arguments forwarded to [plot_corr_heatmap()] for `data.frame`
 #'
 #' @rdname plot_corr_heatmap-multiOmicDataSet
@@ -85,11 +85,11 @@ S7::method(plot_corr_heatmap, multiOmicDataSet) <- function(
   ...
 ) {
   counts_dat <- extract_counts(moo_counts, count_type, sub_count_type)
-  color_values <- color_values %||%
-    get_moo_default_color_list(
-      moo = moo_counts,
-      colnames = group_colname
-    )
+  color_values <- get_moo_default_color_list(
+    moo = moo_counts,
+    colnames = group_colname,
+    color_values = color_values
+  )
   return(plot_corr_heatmap(
     counts_dat,
     sample_metadata = moo_counts@sample_meta,
@@ -120,7 +120,7 @@ S7::method(plot_corr_heatmap, multiOmicDataSet) <- function(
 #'   `NULL` -- `sample_id_colname` will be used.)
 #' @param color_values vector of colors as hex values or names recognized by R. Unnamed colors are assigned by factor
 #'   level order when the grouping column is a factor; otherwise, they are assigned in the order groups first appear in
-#'   the metadata column. Defaults to `NULL`; when `NULL`, `mosuite_palette` is used.
+#'   the metadata column. Matching names override only those groups; other groups use `mosuite_palette`.
 #'
 #' @rdname plot_corr_heatmap-data.frame
 #' @aliases plot_corr_heatmap.data.frame
@@ -256,7 +256,7 @@ S7::method(plot_corr_heatmap, S7::class_data.frame) <- function(
 #' @param color_values vector of colors as hex values or names recognized by R. Unnamed colors are assigned by factor
 #'   level order when the grouping column is a factor; otherwise, they are assigned in the order groups first appear in
 #'   the metadata column. Defaults to `NULL`; when `NULL`, `mosuite_palette` is used for `data.frame` dispatch and
-#'   stored colors are used for `multiOmicDataSet` dispatch.
+#'   stored colors are used for `multiOmicDataSet` dispatch. Matching names override only those groups.
 #' @param samples_to_include Which samples would you like to include? Usually, you will choose all sample columns, or
 #'   you could choose to remove certain samples. Samples excluded here will be removed in this step and from further
 #'   analysis downstream of this step. (Default: `NULL` - all sample IDs in `moo@sample_meta` will be used.)
@@ -463,11 +463,11 @@ S7::method(plot_expr_heatmap, multiOmicDataSet) <- function(
   ...
 ) {
   counts_dat <- extract_counts(moo_counts, count_type, sub_count_type)
-  color_values <- color_values %||%
-    get_moo_default_color_list(
-      moo = moo_counts,
-      colnames = group_columns
-    )
+  color_values <- get_moo_default_color_list(
+    moo = moo_counts,
+    colnames = group_columns,
+    color_values = color_values
+  )
   heatmap_plot <- plot_expr_heatmap(
     counts_dat,
     count_type = count_type,
@@ -965,7 +965,16 @@ S7::method(plot_expr_heatmap, S7::class_data.frame) <- function(
   annotation_col <- as.data.frame(unclass(annotation_col))
   annotation_col[] <- lapply(annotation_col, factor)
   x <- length(unlist(lapply(annotation_col, levels)))
-  if (!is.list(color_values) && x > length(color_values)) {
+  positional_colors <- color_values
+  if (
+    !is.list(color_values) &&
+      x > length(color_values) &&
+      any(vapply(
+        annotation_col,
+        function(column) !any(levels(column) %in% names(color_values)),
+        logical(1)
+      ))
+  ) {
     generated_group_colors <- get_colors_vctr(
       data.frame(group_color_index = seq_len(x)),
       "group_color_index"
@@ -974,7 +983,7 @@ S7::method(plot_expr_heatmap, S7::class_data.frame) <- function(
       length(color_values) + 1,
       x
     )]
-    color_values <- c(color_values, more_cols)
+    positional_colors <- c(color_values, more_cols)
   }
   rownames(annotation_col) <- annot[[label_colname]]
   annot_col <- list()
@@ -982,18 +991,15 @@ S7::method(plot_expr_heatmap, S7::class_data.frame) <- function(
   for (cnam in group_columns) {
     group_levels <- stats::na.omit(unique(annot[[cnam]]))
 
-    if (is.list(color_values) && cnam %in% names(color_values)) {
+    if (is.list(color_values)) {
       col <- resolve_plot_colors(annot, cnam, color_values[[cnam]])
-    } else if (
-      !is.null(names(color_values)) &&
-        all(as.character(group_levels) %in% names(color_values))
-    ) {
+    } else if (any(as.character(group_levels) %in% names(color_values))) {
       col <- resolve_plot_colors(annot, cnam, color_values)
     } else {
-      color_slice <- color_values[
+      color_slice <- positional_colors[
         next_color:(next_color + length(group_levels) - 1)
       ]
-      col <- resolve_plot_colors(annot, cnam, color_slice)
+      col <- resolve_plot_colors(annot, cnam, unname(color_slice))
     }
 
     next_color <- next_color + length(group_levels)

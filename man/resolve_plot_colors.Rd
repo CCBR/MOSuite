@@ -26,8 +26,8 @@ named character vector of colors matching observed values in
 }
 \description{
 Uses \code{color_values} when supplied; otherwise generates colors with
-\code{\link[=get_colors_vctr]{get_colors_vctr()}}. If \code{color_values} is named and covers all observed
-values, it is returned as-is. If too few colors are provided, missing colors
-are generated and appended.
+\code{\link[=get_colors_vctr]{get_colors_vctr()}}. When any name matches an observed group, matching
+colors override defaults by group. Otherwise colors are assigned by
+position and extended if needed.
 }
 \keyword{internal}
