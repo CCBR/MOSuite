@@ -96,14 +96,10 @@ diff_counts <- function(
       "Additional arguments are only forwarded to DESeq2::DESeq() when diff_method = 'deseq2'."
     ))
   }
-  # Finish upstream steps before announcing this one in a pipeline.
+  # Finish upstream steps before announcing this one in a pipe.
   force(moo)
   message(
-    if (diff_method == "limma") {
-      "* differential counts"
-    } else {
-      glue::glue("* differential counts with {diff_method}")
-    }
+    glue::glue("* differential counts with {diff_method}")
   )
   inputs <- prepare_diff_inputs(
     moo,
@@ -124,7 +120,7 @@ diff_counts <- function(
       input_in_log_counts,
       voom_normalization_method
     )
-  } else {
+  } else if (diff_method == 'deseq2') {
     diff_counts_deseq2(
       inputs$counts_dat,
       inputs$feature_id_colname,
@@ -133,6 +129,8 @@ diff_counts <- function(
       input_in_log_counts,
       ...
     )
+  } else {
+    stop(glue::glue("diff_method {diff_method} not supported"))
   }
 
   diff_tables <- format_diff_results(fit, inputs, return_mean_and_sd)
