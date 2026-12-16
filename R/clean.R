@@ -13,7 +13,7 @@
 #'   single-color bar fill.
 #' @param colors_for_plots optional colors used when `group_colname` is supplied. If `NULL`, colors are taken from
 #'   `moo@analyses$colors[[group_colname]]`.
-#'   Named vectors are matched to group values;
+#'   Matching names override only those groups; other groups keep their default colors.
 #'   unnamed vectors follow group order and are extended with MOSuite colors when too few colors are supplied.
 #' @param cleanup_column_names Invalid raw counts column names can cause errors
 #'   in the downstream analysis. If this is `TRUE`, any invalid column names
@@ -83,16 +83,17 @@ clean_raw_counts <- function(
   }
   # Sample Read Counts Plot
   if (isTRUE(print_plots) || isTRUE(save_plots)) {
-    default_group_colors <- get_moo_default_colors(
+    colors_for_plots <- get_moo_default_colors(
       moo = moo,
-      colname = group_colname
+      colname = group_colname,
+      color_values = colors_for_plots
     )
     read_plot <- plot_read_depth(
       counts_dat,
       sample_metadata = sample_metadata,
       sample_id_colname = sample_id_colname,
       group_colname = group_colname,
-      color_values = colors_for_plots %||% default_group_colors
+      color_values = colors_for_plots
     )
     print_or_save_plot(
       read_plot,
@@ -212,7 +213,7 @@ clean_raw_counts <- function(
       sample_id_colname = sample_id_colname,
       feature_id_colname = cpm_feature_id_colname,
       group_colname = group_colname,
-      color_values = colors_for_plots %||% default_group_colors,
+      color_values = colors_for_plots,
       color_by_group = color_cpm_histogram_by_group,
       x_axis_label = "CPM",
       use_log2_x_axis = TRUE

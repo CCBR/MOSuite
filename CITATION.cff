@@ -347,7 +347,8 @@ references:
   - family-names: Bengtsson
     given-names: Henrik
     email: henrikb@braju.com
-  year: '2025'
+    orcid: https://orcid.org/0000-0002-7579-5165
+  year: '2026'
   doi: 10.32614/CRAN.package.matrixStats
 - type: software
   title: 'MOObject: multiOmicDataSet object class for MOSuite'

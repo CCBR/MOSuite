@@ -414,6 +414,34 @@ test_that("2D PCA preserves named color mappings", {
 })
 
 
+test_that("PCA fills partial overrides from stored colors and palette defaults", {
+  sample_metadata <- as.data.frame(nidap_sample_metadata)
+  groups <- as.character(sample_metadata$Group)
+  sample_metadata$Group <- unname(c(A = "B", B = "A", C = "C")[groups])
+  moo <- multiOmicDataSet(
+    sample_metadata = sample_metadata,
+    anno_dat = data.frame(),
+    counts_lst = list(
+      raw = as.data.frame(nidap_raw_counts),
+      filt = as.data.frame(nidap_filtered_counts)
+    )
+  )
+  moo@analyses$colors <- list(Group = c(A = "red"))
+
+  p <- plot_pca_2d(
+    moo,
+    count_type = "filt",
+    color_values = c(C = "green"),
+    label_colname = NULL,
+    print_plots = FALSE,
+    save_plots = FALSE
+  )
+  expect_identical(
+    get_colour_scale(p)$map(c("A", "B", "C")),
+    c("red", unname(get_colors_lst(sample_metadata)$Group["B"]), "green")
+  )
+})
+
 test_that("2D & 3D PCA method dispatch works", {
   moo <- multiOmicDataSet(
     sample_metadata = as.data.frame(nidap_sample_metadata),

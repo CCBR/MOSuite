@@ -136,6 +136,8 @@ get_colors_lst <- function(
 #' @param colname column name in `moo@sample_meta`
 #' @param palette Character vector of colors to assign. Defaults to
 #'   `mosuite_palette`.
+#' @param color_values Optional color overrides. Matching group names override
+#'   defaults; a positional palette is passed through unchanged.
 #'
 #' @returns Named character vector of colors, or `NULL` when `colname` is not
 #'   present in `moo@sample_meta`.
@@ -143,14 +145,27 @@ get_colors_lst <- function(
 get_moo_default_colors <- function(
   moo,
   colname,
-  palette = mosuite_palette
+  palette = mosuite_palette,
+  color_values = NULL
 ) {
-  color_values <- get_moo_default_color_list(
-    moo = moo,
-    colnames = colname,
-    palette = palette
-  )[[1]]
-
+  groups <- character()
+  if (
+    !is.null(names(color_values)) && isTRUE(colname %in% names(moo@sample_meta))
+  ) {
+    groups <- get_observed_values(moo@sample_meta, colname)
+  }
+  matched <- groups %in% names(color_values)
+  if (
+    length(colname) &&
+      (is.null(color_values) || (any(matched) && !all(matched)))
+  ) {
+    defaults <- get_moo_default_color_list(
+      moo = moo,
+      colnames = colname,
+      palette = palette
+    )
+    color_values <- overlay_plot_colors(color_values, defaults[[1]])
+  }
   return(color_values)
 }
 
@@ -161,30 +176,78 @@ get_moo_default_colors <- function(
 #'
 #' @inheritParams get_moo_default_colors
 #' @param colnames character vector of column names in `moo@sample_meta`
+#' @param color_values Optional overrides, as a vector or a named list of
+#'   vectors keyed by metadata column.
 #'
-#' @returns Named list of color vectors.
+#' @returns Named list of color vectors, or the original vector if it is positional.
 #' @keywords internal
 get_moo_default_color_list <- function(
   moo,
   colnames,
-  palette = mosuite_palette
+  palette = mosuite_palette,
+  color_values = NULL
 ) {
+  if (
+    !is.null(color_values) &&
+      !is.list(color_values) &&
+      is.null(names(color_values))
+  ) {
+    return(color_values)
+  }
   default_colors <- get_colors_lst(
     sample_metadata = moo@sample_meta,
     palette = palette
   )
 
   color_list <- lapply(colnames, function(colname) {
-    if (!(colname %in% colnames(moo@sample_meta))) {
-      output <- NULL
-    }
-
-    output <- moo@analyses$colors[[colname]] %||% default_colors[[colname]]
-    return(output)
+    overlay_plot_colors(
+      moo@analyses$colors[[colname]],
+      default_colors[[colname]]
+    )
   })
   names(color_list) <- colnames
 
+  if (is.list(color_values)) {
+    color_list <- lapply(
+      stats::setNames(colnames, colnames),
+      function(colname) {
+        overlay_plot_colors(color_values[[colname]], color_list[[colname]])
+      }
+    )
+  } else if (!is.null(color_values)) {
+    matches <- vapply(
+      color_list,
+      function(defaults) any(names(defaults) %in% names(color_values)),
+      logical(1)
+    )
+    if (any(matches)) {
+      color_list[matches] <- lapply(
+        color_list[matches],
+        function(defaults) overlay_plot_colors(color_values, defaults)
+      )
+    } else {
+      color_list <- color_values
+    }
+  }
+
   return(color_list)
+}
+
+#' Fill in missing group colors from a default mapping
+#'
+#' @param color_values Color overrides, or `NULL` to use the defaults.
+#' @param defaults Named vector of default group colors.
+#' @returns The completed mapping, or the original colors for a positional palette.
+#' @keywords internal
+overlay_plot_colors <- function(color_values, defaults) {
+  matched <- intersect(names(defaults), names(color_values))
+  if (is.null(color_values)) {
+    color_values <- defaults
+  } else if (length(matched) > 0L && !all(names(defaults) %in% matched)) {
+    defaults[matched] <- color_values[matched]
+    color_values <- defaults
+  }
+  return(color_values)
 }
 
 
@@ -319,9 +382,9 @@ get_colors_vctr <- function(
 #' Resolve plotting colors for one column
 #'
 #' Uses `color_values` when supplied; otherwise generates colors with
-#' [get_colors_vctr()]. If `color_values` is named and covers all observed
-#' values, it is returned as-is. If too few colors are provided, missing colors
-#' are generated and appended.
+#' [get_colors_vctr()]. When any name matches an observed group, matching
+#' colors override defaults by group. Otherwise colors are assigned by
+#' position and extended if needed.
 #'
 #' @param dat data frame
 #' @param colname column name in `dat`
@@ -346,10 +409,14 @@ resolve_plot_colors <- function(
     return(get_colors_vctr(dat, colname, palette = palette))
   }
 
-  if (!is.null(names(color_values))) {
+  if (any(obs %in% names(color_values))) {
     if (all(obs %in% names(color_values))) {
       return(color_values)
     }
+    return(overlay_plot_colors(
+      color_values,
+      get_colors_vctr(dat, colname, palette = palette)
+    ))
   }
 
   if (length(color_values) < length(obs)) {

@@ -60,7 +60,7 @@ plot_histogram <- S7::new_generic(
 #' @param color_values vector of colors as hex values or names recognized by R. Unnamed colors are assigned by factor
 #'   level order when the grouping column is a factor; otherwise, they follow the order in which groups first appear in
 #'   the metadata column. Defaults to `NULL`; when `NULL`, `mosuite_palette` is used for `data.frame` dispatch and
-#'   stored colors are used for `multiOmicDataSet` dispatch.
+#'   stored colors are used for `multiOmicDataSet` dispatch. Matching names override only those groups.
 #' @examples
 #' # plot histogram for a counts slot in a multiOmicDataset Object
 #' moo <- multiOmicDataSet(
@@ -87,11 +87,11 @@ S7::method(plot_histogram, multiOmicDataSet) <- function(
   ...
 ) {
   counts_dat <- extract_counts(moo_counts, count_type, sub_count_type)
-  color_values <- color_values %||%
-    get_moo_default_colors(
-      moo = moo_counts,
-      colname = group_colname
-    )
+  color_values <- get_moo_default_colors(
+    moo = moo_counts,
+    colname = group_colname,
+    color_values = color_values
+  )
   return(plot_histogram(
     counts_dat,
     sample_metadata = moo_counts@sample_meta,
@@ -139,7 +139,7 @@ build_histogram_hover_text <- function(
 #'   `NULL` -- `sample_id_colname` will be used.)
 #' @param color_values vector of colors as hex values or names recognized by R. Unnamed colors are assigned by factor
 #'   level order when the grouping column is a factor; otherwise, they follow the order in which groups first appear in
-#'   the metadata column. Defaults to `NULL`; when `NULL`, `mosuite_palette` is used.
+#'   the metadata column. Matching names override only those groups; other groups use `mosuite_palette`.
 #' @param color_by_group Set to FALSE to label histogram by Sample Names, or set to TRUE to label histogram by the
 #'   column you select in the "Group Column Used to Color Histogram" parameter (below). Default is FALSE.
 #' @param set_min_max_for_x_axis whether to override the default for `ggplot2::xlim()` (default: `FALSE`)

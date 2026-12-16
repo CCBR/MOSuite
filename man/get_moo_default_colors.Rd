@@ -4,7 +4,12 @@
 \alias{get_moo_default_colors}
 \title{Get constructor-style default colors for a multiOmicDataSet column}
 \usage{
-get_moo_default_colors(moo, colname, palette = mosuite_palette)
+get_moo_default_colors(
+  moo,
+  colname,
+  palette = mosuite_palette,
+  color_values = NULL
+)
 }
 \arguments{
 \item{moo}{\code{multiOmicDataSet} object}
@@ -13,6 +18,9 @@ get_moo_default_colors(moo, colname, palette = mosuite_palette)
 
 \item{palette}{Character vector of colors to assign. Defaults to
 \code{mosuite_palette}.}
+
+\item{color_values}{Optional color overrides. Matching group names override
+defaults; a positional palette is passed through unchanged.}
 }
 \value{
 Named character vector of colors, or \code{NULL} when \code{colname} is not

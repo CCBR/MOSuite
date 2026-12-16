@@ -189,6 +189,22 @@ test_that("plot_corr_heatmap method dispatch works", {
 #   )
 # })
 
+test_that("expression heatmap applies a partial palette by group name", {
+  p <- plot_expr_heatmap(
+    as.data.frame(nidap_norm_counts),
+    count_type = "norm",
+    sample_metadata = as.data.frame(nidap_sample_metadata),
+    feature_id_colname = "Gene",
+    group_columns = "Group",
+    color_values = c(B = "red"),
+    print_plots = FALSE,
+    save_plots = FALSE
+  )
+
+  colors <- p@top_annotation@anno_list$Group@color_mapping@colors
+  expect_identical(colors[c("A", "B")], c(A = "#5954D6FF", B = "#FF0000FF"))
+})
+
 test_that("plot_expr_heatmap works", {
   moo <- multiOmicDataSet(
     sample_metadata = as.data.frame(nidap_sample_metadata),
