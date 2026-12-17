@@ -203,6 +203,39 @@ test_that("diff_counts DESeq2 validates inputs", {
   )
 })
 
+test_that("DESeq2 rejects missing counts and rounds fractional counts", {
+  expect_error(as_deseq2_count_matrix(matrix(NA_real_)), "missing values")
+  expect_message(
+    counts <- as_deseq2_count_matrix(matrix(c(1.2, 2.8))),
+    "Rounding non-integer counts"
+  )
+  expect_identical(counts, matrix(c(1L, 3L)))
+})
+
+test_that("DESeq2 checks sample and coefficient dimensions", {
+  counts <- moo_nidap_subset@counts$filt
+  design <- matrix(
+    1,
+    nrow = ncol(counts) - 1,
+    dimnames = list(NULL, "Intercept")
+  )
+  contrast <- matrix(c(1, -1), dimnames = list(c("A", "B"), "A-B"))
+  expect_error(
+    diff_counts_deseq2(
+      counts,
+      "Gene",
+      design[-1, , drop = FALSE],
+      contrast,
+      FALSE
+    ),
+    "number of samples in the counts does not match the design matrix"
+  )
+  expect_error(
+    diff_counts_deseq2(counts, "Gene", design, contrast, FALSE),
+    "coefficients do not match the rows of the contrast matrix"
+  )
+})
+
 test_that("downstream functions select results by diff_method", {
   withr::local_options(moo_print_plots = FALSE, moo_save_plots = FALSE)
   moo <- moo_nidap_subset |>
@@ -235,6 +268,10 @@ test_that("downstream functions select results by diff_method", {
     suppressMessages()
   expect_true("stat" %in% colnames(volc))
   expect_false(anyNA(volc$Gene))
+  expect_equal(
+    plot_venn_diagram(moo, diff_method = "deseq2") |> suppressMessages(),
+    plot_venn_diagram(volc) |> suppressMessages()
+  )
 
   expect_error(
     moo_nidap_subset |> filter_diff(diff_method = "deseq2"),
@@ -291,6 +328,24 @@ test_that("combine_diff_results compares methods in long and wide formats", {
   expect_identical(combine_diff_results(moo), long_dat)
 })
 
+test_that("combine_diff_results validates selections and wide-format keys", {
+  moo <- moo_nidap_subset
+  expect_error(combine_diff_results(moo), "No differential results found")
+  expect_error(combine_diff_results(moo, format = "other"), "format must be")
+
+  moo@analyses$deseq2$diff <- list(
+    "B-A" = data.frame(Gene = c("g1", "g1"), logFC = c(1, 2), pval = 0.01)
+  )
+  expect_error(
+    combine_diff_results(moo, contrasts = "C-A"),
+    "not found in deseq2 results: C-A"
+  )
+  expect_error(
+    combine_diff_results(moo, estimates = "logFC", format = "wide"),
+    "Feature IDs in Gene are not unique"
+  )
+})
+
 test_that("normalize_counts supports DESeq2 normalization alongside voom", {
   withr::local_options(moo_print_plots = FALSE, moo_save_plots = FALSE)
   moo <- moo_nidap_subset |>
@@ -307,6 +362,16 @@ test_that("normalize_counts supports DESeq2 normalization alongside voom", {
       counts_dat_to_matrix(feature_id_colname = "Gene"),
     log2(sweep(round(count_mat), 2, size_factors, "/") + 1)
   )
+  logged <- moo_nidap_subset
+  logged@counts$filt[-1] <- log2(logged@counts$filt[-1])
+  logged <- normalize_counts(
+    logged,
+    norm_type = "deseq2",
+    input_in_log_counts = TRUE
+  ) |>
+    suppressMessages()
+  expect_equal(logged@counts$norm$deseq2, moo@counts$norm$deseq2)
+
   expect_error(
     normalize_counts(moo_nidap_subset, norm_type = "tmm"),
     "norm_type must be"
