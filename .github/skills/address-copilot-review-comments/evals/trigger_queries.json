@@ -1,0 +1,82 @@
+[
+  {
+    "query": "Copilot left three review comments on my PR. Can you verify them and fix the valid ones?",
+    "should_trigger": true
+  },
+  {
+    "query": "Address GitHub Copilot's code-review feedback on PR 47. Leave human comments untouched.",
+    "should_trigger": true
+  },
+  {
+    "query": "The Copilot reviewer flagged a possible null dereference. Check it against the code and fix it if real.",
+    "should_trigger": true
+  },
+  {
+    "query": "Please push fixes for the Copilot PR review and reply to each original thread with commit links.",
+    "should_trigger": true
+  },
+  {
+    "query": "I disagree with one of Copilot's latest review findings. Verify the claim and respond with technical evidence if it's wrong.",
+    "should_trigger": true
+  },
+  {
+    "query": "Can you handle the automated Copilot review on my pull request? There are also comments from a human.",
+    "should_trigger": true
+  },
+  {
+    "query": "coderabbit left a bunch of review comments on PR 88. go through them and fix whatever's actually valid",
+    "should_trigger": true
+  },
+  {
+    "query": "A review from copilot-pull-request-reviewer[bot] just arrived. Please check its findings.",
+    "should_trigger": true
+  },
+  {
+    "query": "Check the Copilot code-review comments, fix real issues, and post disclosure-compliant replies after the fixes are pushed.",
+    "should_trigger": true
+  },
+  {
+    "query": "A reviewer added Copilot inline comments to my PR. Verify each one and ignore findings that do not apply.",
+    "should_trigger": true
+  },
+  {
+    "query": "Please address the human review comments on my pull request.",
+    "should_trigger": false
+  },
+  {
+    "query": "My teammate requested changes on my PR. Please fix what she asked for and reply to her comments.",
+    "should_trigger": false
+  },
+  {
+    "query": "Do a code review of this pull request for me.",
+    "should_trigger": false
+  },
+  {
+    "query": "What does this Copilot inline review comment mean? Just explain it; do not edit anything.",
+    "should_trigger": false
+  },
+  {
+    "query": "How do I disable Copilot code review for this repository?",
+    "should_trigger": false
+  },
+  {
+    "query": "Please summarize the human reviewers' feedback on this PR.",
+    "should_trigger": false
+  },
+  {
+    "query": "Run the test suite mentioned in the review and report whether it passes.",
+    "should_trigger": false
+  },
+  {
+    "query": "Please update the PR description to address the maintainers' feedback.",
+    "should_trigger": false
+  },
+  {
+    "query": "Review this repository for security vulnerabilities.",
+    "should_trigger": false
+  },
+  {
+    "query": "A different automated review bot posted a summary. Explain the summary but do not change code or post replies.",
+    "should_trigger": false
+  }
+]
