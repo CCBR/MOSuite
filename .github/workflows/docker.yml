@@ -12,13 +12,16 @@ on:
         required: false
         default: ""
   release:
-    # Covers both stable releases and prereleases, including published drafts.
-    types: [published]
+    types: [published, released]
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  # A recovery run must check for image tags after any active release build.
-  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+  # A skipped stable publication must not compete with its released run.
+  group: >-
+    ${{ github.workflow }}-${{ (github.event_name == 'release' &&
+    github.event.action == 'published' && !github.event.release.prerelease)
+    && format('skip-{0}', github.run_id) || github.ref }}
+  # Keep both active and pending runs so a recovery cannot displace a release.
+  queue: max
 
 env:
   CONTEXT: "./"
@@ -26,6 +29,8 @@ env:
 
 jobs:
   vars:
+    # Build prereleases on publication and stable releases (including promotions) on released.
+    if: github.event_name != 'release' || github.event.action != 'published' || github.event.release.prerelease
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -34,6 +39,7 @@ jobs:
       version: ${{ steps.vars.outputs.version }}
       r_version: ${{ steps.vars.outputs.r_version }}
       date: ${{ steps.vars.outputs.date }}
+      release_backfill: ${{ steps.vars.outputs.release_backfill }}
     steps:
       - uses: actions/checkout@v7
       - name: prepare variables
@@ -95,43 +101,7 @@ jobs:
           DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
           DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
           GH_TOKEN: ${{ github.token }}
-        run: |
-          check_absent() {
-            local registry="$1" token_url="$2" service="$3" repo="$4" credentials="$5"
-            local image="${registry}/${repo}:${VERSION}" token response status
-            local accept="application/vnd.oci.image.index.v1+json, application/vnd.oci.image.manifest.v1+json"
-            accept+=", application/vnd.docker.distribution.manifest.list.v2+json, application/vnd.docker.distribution.manifest.v2+json"
-            if ! token="$(curl -fsS --max-time 30 --get --user "${credentials}" \
-              --data-urlencode "service=${service}" --data-urlencode "scope=repository:${repo}:pull" \
-              "${token_url}" | jq -er '.token | strings | select(length > 0)')"; then
-              echo "::error::Could not get a registry token to check ${image}"
-              exit 1
-            fi
-            if ! response="$(curl -sS --max-time 30 -w '\n%{http_code}' \
-              -H "Authorization: Bearer ${token}" -H "Accept: ${accept}" \
-              "https://${registry}/v2/${repo}/manifests/${VERSION}")"; then
-              echo "::error::Could not check whether ${image} exists"
-              exit 1
-            fi
-            status="${response##*$'\n'}"
-            if [[ "${status}" == 200 ]]; then
-              echo "::error::${image} already exists; refusing to overwrite a release image"
-              exit 1
-            fi
-            if [[ "${status}" != 404 ]] || ! jq -e \
-              '.errors | length > 0 and all(.[]; .code == "MANIFEST_UNKNOWN" or .code == "NAME_UNKNOWN")' \
-              <<< "${response%$'\n'*}" >/dev/null; then
-              echo "::error::Could not confirm that ${image} is absent (HTTP ${status})"
-              exit 1
-            fi
-          }
-
-          for image in mosuite mosuite-minimal; do
-            check_absent registry-1.docker.io https://auth.docker.io/token registry.docker.io \
-              "${NAMESPACE}/${image}" "${DOCKERHUB_USERNAME}:${DOCKERHUB_TOKEN}"
-            check_absent ghcr.io https://ghcr.io/token ghcr.io \
-              "${GITHUB_REPOSITORY_OWNER,,}/${image}" "${GITHUB_ACTOR}:${GH_TOKEN}"
-          done
+        run: bash .github/scripts/check-release-image-tags.sh mosuite mosuite-minimal
 
   build:
     needs: vars
@@ -241,6 +211,17 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
+      # Re-run failed jobs may reuse a successful vars job and its earlier check.
+      - name: Recheck release image tags before publishing
+        if: needs.vars.outputs.release_backfill == 'true'
+        shell: bash
+        env:
+          VERSION: ${{ needs.vars.outputs.version }}
+          IMAGE_NAME: ${{ matrix.image }}
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/scripts/check-release-image-tags.sh "${IMAGE_NAME}"
       - name: Create manifest list and push
         working-directory: /tmp/digests
         env:
