@@ -5,18 +5,23 @@ on:
     inputs:
       docker_image_tag:
         description:
-          "Prerelease tag to apply to the built docker image (e.g. 'v0.3.0.9000' or
-          'v0.3.0-my-feature'). Must be a valid docker tag and must not match an
-          existing GitHub release tag. If not specified, it will be
-          determined from the DESCRIPTION file."
+          "Docker image tag (defaults to the DESCRIPTION version). To recover
+          a release build, enter its version explicitly and run from the
+          matching Git tag. Neither image may already have the version tag
+          on Docker Hub or GHCR. Manual builds never update latest."
         required: false
         default: ""
   release:
     types: [published, released]
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # A skipped stable publication must not compete with its released run.
+  group: >-
+    ${{ github.workflow }}-${{ (github.event_name == 'release' &&
+    github.event.action == 'published' && !github.event.release.prerelease)
+    && format('skip-{0}', github.run_id) || github.ref }}
+  # Keep both active and pending runs so a recovery cannot displace a release.
+  queue: max
 
 env:
   CONTEXT: "./"
@@ -24,23 +29,24 @@ env:
 
 jobs:
   vars:
-    # Stable publications also emit "released"; run only that event for stable releases.
+    # Build prereleases on publication and stable releases (including promotions) on released.
     if: github.event_name != 'release' || github.event.action != 'published' || github.event.release.prerelease
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      packages: read
     outputs:
       version: ${{ steps.vars.outputs.version }}
       r_version: ${{ steps.vars.outputs.r_version }}
       date: ${{ steps.vars.outputs.date }}
+      release_backfill: ${{ steps.vars.outputs.release_backfill }}
     steps:
       - uses: actions/checkout@v7
-        with:
-          ref: ${{ github.ref_name }}
       - name: prepare variables
         id: vars
         env:
           EVENT_NAME: ${{ github.event_name }}
+          SOURCE_REF: ${{ github.ref }}
           REF_NAME: ${{ github.ref_name }}
           INPUT_TAG: ${{ inputs.docker_image_tag }}
           GH_TOKEN: ${{ github.token }}
@@ -62,10 +68,12 @@ jobs:
               echo "::error::'${version}' is reserved for release and cache images"
               exit 1
             fi
-            # don't let manual builds overwrite images published for a release
             if err="$(gh api "repos/${GH_REPO}/releases/tags/${version}" 2>&1 >/dev/null)"; then
-              echo "::error::'${version}' is an existing release tag; choose a different tag for manual builds"
-              exit 1
+              if [[ -z "${INPUT_TAG}" || "${SOURCE_REF}" != "refs/tags/${version}" ]]; then
+                echo "::error::To recover release '${version}', specify it explicitly and run from Git tag '${version}'"
+                exit 1
+              fi
+              echo "release_backfill=true" >> "$GITHUB_OUTPUT"
             elif [[ "${err}" != *"HTTP 404"* ]]; then
               echo "::error::Could not check whether '${version}' is a release tag: ${err}"
               exit 1
@@ -84,6 +92,16 @@ jobs:
           echo "r_version=${r_version}" >> "$GITHUB_OUTPUT"
 
           echo "date=$(date +"%Y-%m-%d")" >> "$GITHUB_OUTPUT"
+
+      - name: Check release image tags are absent
+        if: steps.vars.outputs.release_backfill == 'true'
+        shell: bash
+        env:
+          VERSION: ${{ steps.vars.outputs.version }}
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/scripts/check-release-image-tags.sh mosuite mosuite-minimal
 
   build:
     needs: vars
@@ -108,15 +126,13 @@ jobs:
             runner: ubuntu-26.04-arm
     steps:
       - uses: actions/checkout@v7
-        with:
-          ref: ${{ github.ref_name }}
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v4
       - name: Login to DockerHub
         uses: docker/login-action@v4
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
       - name: Build and push by digest
         id: build
         uses: docker/build-push-action@v7
@@ -182,19 +198,30 @@ jobs:
           path: /tmp/digests
           pattern: digests.${{ matrix.image }}.*
           merge-multiple: true
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v4
       - name: Login to DockerHub
         uses: docker/login-action@v4
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
       - name: Login to ghcr
         uses: docker/login-action@v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
+      # Re-run failed jobs may reuse a successful vars job and its earlier check.
+      - name: Recheck release image tags before publishing
+        if: needs.vars.outputs.release_backfill == 'true'
+        shell: bash
+        env:
+          VERSION: ${{ needs.vars.outputs.version }}
+          IMAGE_NAME: ${{ matrix.image }}
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/scripts/check-release-image-tags.sh "${IMAGE_NAME}"
       - name: Create manifest list and push
         working-directory: /tmp/digests
         env:
