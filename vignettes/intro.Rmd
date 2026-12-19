@@ -47,12 +47,59 @@ moo_nidap <- create_multiOmicDataSet_from_dataframes(
   ) |>
   filter_diff()
 
-moo_nidap@analyses$diff |>
+moo_nidap@analyses$limma$diff |>
   join_dfs_wide() |>
   head()
 
-moo_nidap@analyses$diff_filt |> head()
+moo_nidap@analyses$limma$diff_filt |> head()
 ```
+
+## Comparing limma and DESeq2
+
+`diff_counts()` uses limma-voom by default. It stores differential results
+under `moo@analyses$limma$diff`, and `filter_diff()` stores filtered results
+under `moo@analyses$limma$diff_filt`. Set `diff_method = "deseq2"` to run DESeq2
+on the same object with the same design and contrasts. DESeq2 stores its
+results under `moo@analyses$deseq2`, without overwriting limma's results.
+The downstream functions `filter_diff()`, `plot_volcano_summary()`,
+`plot_volcano_enhanced()`, and `plot_venn_diagram()` accept the same
+`diff_method` argument.
+
+During the transition, `moo@analyses$diff` and `moo@analyses$diff_filt` remain
+copies of the limma-voom results. Use the method-specific entries in new
+code. MOSuite still reads the original limma results in older objects that
+only have the top-level entries, and copies them into `moo@analyses$limma`
+when you run `diff_counts()` or `filter_diff()` on those objects.
+
+```{r deseq2}
+moo_nidap <- moo_nidap |>
+  diff_counts(
+    count_type = "filt",
+    covariates_colnames = c("Group", "Batch"),
+    contrast_colname = c("Group"),
+    contrasts = c("B-A", "C-A", "B-C"),
+    diff_method = "deseq2"
+  ) |>
+  filter_diff(diff_method = "deseq2")
+
+moo_nidap@analyses$deseq2$diff[["B-A"]] |> head()
+moo_nidap@analyses$deseq2$diff_filt |> head()
+```
+
+Use `combine_diff_results()` to compare the estimates shared by both methods
+(`FC`, `logFC`, `pval`, `adjpval`, and a GSEA-style `rank`) in one table.
+
+```{r combine_diff}
+diff_compare <- combine_diff_results(moo_nidap, format = "wide")
+head(diff_compare)
+
+diff_compare |>
+  group_by(contrast) |>
+  summarize(logFC_correlation = cor(logFC_limma, logFC_deseq2))
+```
+
+The default `render_report()` Quarto template runs both methods and includes
+their result tables and plots, followed by a side-by-side comparison by contrast.
 
 ## The multiOmicDataSet object structure
 

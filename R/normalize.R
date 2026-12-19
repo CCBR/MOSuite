@@ -3,11 +3,14 @@
 #' @inheritParams filter_counts
 #' @inheritParams option_params
 #'
-#' @param norm_type normalization type. Default: "voom" which uses `limma::voom`.
+#' @param norm_type normalization type. Options: `"voom"` (default) uses `limma::voom` to compute normalized log2-CPM;
+#'   `"deseq2"` scales counts by DESeq2 median-of-ratios size factors and returns `log2(normalized counts + 1)`.
 #' @param input_in_log_counts set this to `TRUE` if counts are already log2-transformed
-#' @param voom_normalization_method Normalization method to be applied to the logCPM values when using `limma::voom`
+#' @param voom_normalization_method Normalization method to be applied to the logCPM values when using `limma::voom`.
+#'   Only used when `norm_type` is `"voom"`.
 #'
-#' @return `multiOmicDataSet` with normalized counts
+#' @return `multiOmicDataSet` with normalized counts in `moo@counts$norm[[norm_type]]`, so multiple normalization
+#'   types can coexist (e.g. `moo@counts$norm$voom` and `moo@counts$norm$deseq2`)
 #' @export
 #'
 #' @examples
@@ -61,6 +64,9 @@ normalize_counts <- function(
   interactive_plots = FALSE,
   plots_subdir = "norm"
 ) {
+  if (!(norm_type %in% c("voom", "deseq2"))) {
+    stop(glue::glue("norm_type must be 'voom' or 'deseq2', not '{norm_type}'"))
+  }
   counts_dat <- moo@counts[[count_type]] |> as.data.frame()
   sample_metadata <- moo@sample_meta |> as.data.frame()
   plots_subdir <- file.path(plots_subdir, norm_type)
@@ -94,13 +100,20 @@ normalize_counts <- function(
 
   # If input is in log space, linearize
   if (input_in_log_counts == TRUE) {
-    x <- edgeR::DGEList(counts = 2^df.filt, genes = gene_names)
+    df.filt <- 2^df.filt
+  }
+  if (norm_type == "deseq2") {
+    norm_mat <- df.filt |>
+      as.matrix() |>
+      calc_deseq2_log_norm_counts()
+    rownames(norm_mat) <- gene_names$feature_id
   } else {
     x <- edgeR::DGEList(counts = df.filt, genes = gene_names)
+    v <- limma::voom(x, normalize = voom_normalization_method)
+    rownames(v$E) <- v$genes$feature_id
+    norm_mat <- v$E
   }
-  v <- limma::voom(x, normalize = voom_normalization_method)
-  rownames(v$E) <- v$genes$feature_id
-  df.voom <- as.data.frame(v$E) |>
+  df.voom <- as.data.frame(norm_mat) |>
     tibble::rownames_to_column(feature_id_colname)
   message(paste0("Total number of features included: ", nrow(df.voom)))
   ### PH: END Limma Normalization

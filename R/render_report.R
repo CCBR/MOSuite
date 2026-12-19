@@ -5,6 +5,9 @@
 #' current working directory. You can specify additional arguments to
 #' `quarto::quarto_render()` to customize the rendering process.
 #'
+#' The default template reports limma-voom and DESeq2 results for the same
+#' filtered counts and contrasts, with per-method plots and a side-by-side table.
+#'
 #' You can edit the copy of `report.qmd` in the current working directory to customize the report.
 #'
 #' @param qmd_template Path to the Quarto report file (default is the template report in the package).

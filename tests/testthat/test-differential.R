@@ -526,4 +526,6 @@ test_that("filter_diff excludes exact boundary values using strict comparisons",
     save_plots = FALSE
   )
   expect_equal(out@analyses$diff_filt$Gene, "strict_hit")
+  expect_identical(out@analyses$limma$diff, moo@analyses$diff)
+  expect_identical(out@analyses$limma$diff_filt, out@analyses$diff_filt)
 })

@@ -1,5 +1,10 @@
 ## MOSuite development version
 
+- Add DESeq2 support alongside limma-voom, with results under `moo@analyses$deseq2` and `moo@analyses$limma`; keep `moo@analyses$diff` and `moo@analyses$diff_filt` as temporary limma-voom copies. (#136, @kelly-sovacool)
+  - `filter_diff()`, `plot_volcano_summary()`, `plot_volcano_enhanced()`, and `plot_venn_diagram()` gain a `diff_method` argument to select which results to use.
+  - New `combine_diff_results()` combines the shared estimates from multiple methods into a long or wide table for comparison.
+  - `normalize_counts(norm_type = "deseq2")` stores DESeq2 median-of-ratios normalized counts in `moo@counts$norm$deseq2`.
+- Show limma-voom and DESeq2 results, plots, and a side-by-side comparison in the default Quarto report. (#136, @kelly-sovacool)
 - Fix partial named color overrides so colors stay assigned to their named groups. (#302, @kelly-sovacool)
 
 ## MOSuite 0.5.1

@@ -5,6 +5,9 @@
 #' An S7 generic with methods for `multiOmicDataSet` and `data.frame`.
 #'
 #' @param moo_diff multiOmicDataSet or differential expression analysis result data frame.
+#' @param diff_method Which differential results to plot when the input is a `multiOmicDataSet`: `"limma"` (default,
+#'   `moo@analyses$limma$diff`) or `"deseq2"` (`moo@analyses$deseq2$diff`). For methods other than limma, plots are
+#'   saved in a `diff_method` subdirectory of `plots_subdir`. Ignored for data frame input.
 #'
 #' @export
 #' @family moo methods
@@ -55,7 +58,8 @@ plot_volcano_enhanced <- S7::new_generic(
     print_plots = options::opt("print_plots"),
     save_plots = options::opt("save_plots"),
     plots_subdir = "diff",
-    plot_filename = "volcano_enhanced.png"
+    plot_filename = "volcano_enhanced.png",
+    diff_method = "limma"
   ) {
     return(S7::S7_dispatch())
   }
@@ -106,13 +110,18 @@ S7::method(plot_volcano_enhanced, multiOmicDataSet) <- function(
   print_plots = options::opt("print_plots"),
   save_plots = options::opt("save_plots"),
   plots_subdir = "diff",
-  plot_filename = "volcano_enhanced.png"
+  plot_filename = "volcano_enhanced.png",
+  diff_method = "limma"
 ) {
   # Local alias for long parameter name to satisfy 120-character line length linter
   sig_fc_color <- color_for_features_meeting_pvalue_and_foldchange_thresholds
+  diff_method <- match_diff_method(diff_method)
+  if (diff_method != "limma") {
+    plots_subdir <- file.path(plots_subdir, diff_method)
+  }
 
   return(
-    join_dfs_wide(moo_diff@analyses$diff) |>
+    join_dfs_wide(get_diff_results(moo_diff, diff_method)) |>
       plot_volcano_enhanced(
         feature_id_colname,
         change_colname,
@@ -270,7 +279,8 @@ S7::method(plot_volcano_enhanced, S7::class_data.frame) <- function(
   print_plots = options::opt("print_plots"),
   save_plots = options::opt("save_plots"),
   plots_subdir = "diff",
-  plot_filename = "volcano_enhanced.png"
+  plot_filename = "volcano_enhanced.png",
+  diff_method = "limma"
 ) {
   abort_packages_not_installed("EnhancedVolcano")
   ### PH
@@ -674,6 +684,10 @@ build_volcano_plot_data <- function(
 
   contrast_label <- gsub("_logFC$", "", change_colname[contrast_idx])
   tstat_colname <- paste0(contrast_label, "_tstat")
+  # DESeq2 results have a Wald statistic (`stat`) instead of a t-statistic
+  if (!(tstat_colname %in% colnames(diff_dat))) {
+    tstat_colname <- paste0(contrast_label, "_stat")
+  }
   if (value_to_sort_the_output_dataset == "fold-change") {
     df <- df |> dplyr::arrange(dplyr::desc(.data[[lfc_name]]))
   } else if (value_to_sort_the_output_dataset == "p-value") {
