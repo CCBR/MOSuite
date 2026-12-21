@@ -6,7 +6,7 @@ check_absent() {
   local image="${registry}/${repo}:${VERSION}" token response status
   local accept="application/vnd.oci.image.index.v1+json, application/vnd.oci.image.manifest.v1+json"
   accept+=", application/vnd.docker.distribution.manifest.list.v2+json, application/vnd.docker.distribution.manifest.v2+json"
-  if ! token="$(curl -fsS --max-time 30 --get --user "${credentials}" \
+  if ! token="$(curl -fsS --max-time 30 --retry 3 --retry-max-time 30 --get --user "${credentials}" \
     --data-urlencode "service=${service}" --data-urlencode "scope=repository:${repo}:pull" \
     "${token_url}" | jq -er '.token | strings | select(length > 0)')"; then
     echo "::error::Could not get a registry token to check ${image}"
