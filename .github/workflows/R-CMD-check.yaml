@@ -38,7 +38,9 @@ jobs:
           use-public-rspm: true
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
-          extra-packages: local::.
+          # Use the BH-compatible build until Bioconductor 3.22/3.23 carry the fix:
+          # https://github.com/Bioconductor/BiocParallel/issues/290
+          extra-packages: local::., url::https://bioconductor.org/packages/3.24/bioc/src/contrib/BiocParallel_1.48.1.tar.gz
           needs: dev
       - uses: r-lib/actions/check-r-package@v2
         with:
@@ -54,6 +56,8 @@ jobs:
           use-public-rspm: true
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
+          # Use the same BH-compatible BiocParallel build as R-CMD-check.
+          extra-packages: url::https://bioconductor.org/packages/3.24/bioc/src/contrib/BiocParallel_1.48.1.tar.gz
           needs: dev
       - name: Lint
         shell: Rscript {0}
