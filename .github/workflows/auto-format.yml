@@ -45,7 +45,8 @@ jobs:
 
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
-          extra-packages: local::.
+          # Use the same BH-compatible BiocParallel build as R-CMD-check.
+          extra-packages: local::., url::https://bioconductor.org/packages/3.24/bioc/src/contrib/BiocParallel_1.48.1.tar.gz
           needs: dev
 
       - name: render README.Rmd & docs
