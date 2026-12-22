@@ -32,7 +32,7 @@ repos:
     hooks:
       - id: air-format
   - repo: https://github.com/lorenzwalthert/precommit
-    rev: v0.4.3.9034
+    rev: v0.4.3.9035
     hooks:
       - id: parsable-R
       - id: use-tidy-description
