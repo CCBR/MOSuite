@@ -7,6 +7,9 @@
 #' An S7 generic with methods for `multiOmicDataSet` and `data.frame`.
 #'
 #' @param moo_diff_summary_dat multiOmicDataSet or summarized differential expression analysis data frame.
+#' @param diff_method Which differential results to plot when the input is a `multiOmicDataSet`: `"limma"` (default,
+#'   `moo@analyses$limma$diff`) or `"deseq2"` (`moo@analyses$deseq2$diff`). For methods other than limma, plots are
+#'   saved in a `diff_method` subdirectory of `plots_subdir`. Ignored for data frame input.
 #'
 #' @export
 #' @family moo methods
@@ -51,7 +54,8 @@ plot_venn_diagram <- S7::new_generic(
     plot_filename = "venn_diagram.png",
     print_plots = options::opt("print_plots"),
     save_plots = options::opt("save_plots"),
-    plots_subdir = "diff"
+    plots_subdir = "diff",
+    diff_method = "limma"
   ) {
     return(S7::S7_dispatch())
   }
@@ -96,10 +100,15 @@ S7::method(plot_venn_diagram, multiOmicDataSet) <- function(
   plot_filename = "venn_diagram.png",
   print_plots = options::opt("print_plots"),
   save_plots = options::opt("save_plots"),
-  plots_subdir = "diff"
+  plots_subdir = "diff",
+  diff_method = "limma"
 ) {
+  diff_method <- match_diff_method(diff_method)
+  if (diff_method != "limma") {
+    plots_subdir <- file.path(plots_subdir, diff_method)
+  }
   return(
-    moo_diff_summary_dat@analyses$diff |>
+    get_diff_results(moo_diff_summary_dat, diff_method) |>
       join_dfs_wide() |>
       plot_volcano_summary(print_plots = FALSE, save_plots = FALSE) |>
       plot_venn_diagram(
@@ -215,7 +224,8 @@ S7::method(plot_venn_diagram, S7::class_data.frame) <- function(
   plot_filename = "venn_diagram.png",
   print_plots = options::opt("print_plots"),
   save_plots = options::opt("save_plots"),
-  plots_subdir = "diff"
+  plots_subdir = "diff",
+  diff_method = "limma"
 ) {
   Freq <- Gene <- Id <- Size <- Var1 <- NULL
   abort_packages_not_installed(c(

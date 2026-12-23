@@ -90,24 +90,7 @@ moo <- moo |>
     covariates_colname = group_colname,
     batch_colname = batch_colname,
     label_colname = label_colname
-  ) |>
-  diff_counts(
-    count_type = "filt",
-    covariates_colnames = c(group_colname, batch_colname),
-    contrast_colname = c(group_colname),
-    contrasts = contrasts_vctr,
-    input_in_log_counts = FALSE,
-    return_mean_and_sd = FALSE,
-    voom_normalization_method = "quantile",
-  ) |>
-  filter_diff()
-
-moo@analyses$diff |>
-  join_dfs_wide() |>
-  head() |>
-  kable()
-
-moo@analyses$diff_filt |> head() |> kable()
+  )
 ```
 
 ## Visualization
@@ -136,30 +119,58 @@ heatmap_plot <- plot_expr_heatmap(
 print(heatmap_plot)
 ```
 
-### Volcano
+## Differential expression
 
-#### Summary
+Both methods use the same filtered counts, model covariates, and contrasts.
 
-```{r volcano_summary}
-dat_volcano_summary <- moo@analyses$diff |>
-  join_dfs_wide() |>
-  plot_volcano_summary()
+```{r differential_expression, results='asis', message=FALSE}
+methods <- c(limma = "limma-voom", deseq2 = "DESeq2")
+for (method in names(methods)) {
+  label <- methods[[method]]
+  cat("\n\n### ", label, "\n\n", sep = "")
+  moo <- moo |>
+    diff_counts(
+      count_type = "filt",
+      covariates_colnames = c(group_colname, batch_colname),
+      contrast_colname = group_colname,
+      contrasts = contrasts_vctr,
+      diff_method = method
+    ) |>
+    filter_diff(diff_method = method)
 
-head(dat_volcano_summary)
+  print(moo@analyses[[method]]$diff |>
+    join_dfs_wide() |>
+    head() |>
+    kable(caption = paste(label, "differential results")))
+  print(moo@analyses[[method]]$diff_filt |>
+    head() |>
+    kable(caption = paste(label, "filtered results")))
+
+  cat("\n\n#### ", label, " volcano summary\n\n", sep = "")
+  volcano_summary <- plot_volcano_summary(moo, diff_method = method)
+  print(kable(head(volcano_summary)))
+
+  cat("\n\n#### ", label, " enhanced volcano\n\n", sep = "")
+  plot_volcano_enhanced(moo, diff_method = method)
+
+  cat("\n\n#### ", label, " Venn diagram\n\n", sep = "")
+  venn_dat <- plot_venn_diagram(
+    volcano_summary,
+    plots_subdir = if (method == "limma") "diff" else file.path("diff", method)
+  )
+  print(kable(head(venn_dat)))
+}
 ```
 
-#### Enhanced
+### Side-by-side comparison
 
-```{r volcano_enhanced}
-dat_volcano_enhanced <- moo@analyses$diff |>
-  join_dfs_wide() |>
-  plot_volcano_enhanced()
-```
+The table shows the first six features per contrast, with the estimates from
+both methods on the same row.
 
-
-### Venn Diagram
-
-```{r venn_diagram}
-venn_dat <- dat_volcano_summary |> plot_venn_diagram()
-head(venn_dat)
+```{r method_comparison}
+combine_diff_results(moo, format = "wide") |>
+  group_by(contrast) |>
+  slice_head(n = 6) |>
+  ungroup() |>
+  kable(caption = "limma-voom and DESeq2 comparison by contrast")
 ```

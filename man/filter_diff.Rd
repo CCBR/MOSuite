@@ -30,7 +30,8 @@ filter_diff(
   plot_titles_fontsize = 12,
   print_plots = options::opt("print_plots"),
   save_plots = options::opt("save_plots"),
-  plots_subdir = file.path("diff", "filt")
+  plots_subdir = file.path("diff", "filt"),
+  diff_method = "limma"
 )
 }
 \arguments{
@@ -96,7 +97,16 @@ groups in the dataset are used.}
 
 \item{save_plots}{Whether to save plots to files during analysis (Defaults to \code{TRUE}, overwritable using option 'moo_save_plots' or environment variable 'MOO_SAVE_PLOTS')}
 
-\item{plots_subdir}{subdirectory in where plots will be saved if \code{save_plots} is \code{TRUE}}
+\item{plots_subdir}{subdirectory in where plots will be saved if \code{save_plots} is \code{TRUE}. For methods other than
+limma, plots are saved in a \code{diff_method} subdirectory of \code{plots_subdir} so they do not overwrite limma plots.}
+
+\item{diff_method}{Which differential results to filter: \code{"limma"} (default) or \code{"deseq2"}.
+See \code{\link[=diff_counts]{diff_counts()}} for the result structure.}
+}
+\value{
+\code{multiOmicDataSet} with filtered results in \code{moo@analyses[[diff_method]]$diff_filt}. For backward
+compatibility, \code{moo@analyses$diff_filt} is also populated with a copy of the filtered limma-voom results
+during the transition.
 }
 \description{
 Outputs dataset of significant genes from DEG table; filters genes based on statistical significance (p-value or
@@ -124,13 +134,14 @@ moo <- multiOmicDataSet(
     voom_normalization_method = "quantile",
   ) |>
   filter_diff()
-head(moo@analyses$diff_filt)
+head(moo@analyses$limma$diff_filt)
 }
 \seealso{
 Other moo methods:
 \code{\link[=batch_correct_counts]{batch_correct_counts()}},
 \code{\link[=calc_cpm]{calc_cpm()}},
 \code{\link[=clean_raw_counts]{clean_raw_counts()}},
+\code{\link[=combine_diff_results]{combine_diff_results()}},
 \code{\link[=diff_counts]{diff_counts()}},
 \code{\link[=extract_counts]{extract_counts()}},
 \code{\link[=filter_counts]{filter_counts()}},

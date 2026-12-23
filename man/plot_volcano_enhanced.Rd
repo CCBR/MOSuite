@@ -50,7 +50,8 @@ plot_volcano_enhanced(
   print_plots = options::opt("print_plots"),
   save_plots = options::opt("save_plots"),
   plots_subdir = "diff",
-  plot_filename = "volcano_enhanced.png"
+  plot_filename = "volcano_enhanced.png",
+  diff_method = "limma"
 )
 
 ## S7 method for class <MOObject::multiOmicDataSet>
@@ -98,7 +99,8 @@ plot_volcano_enhanced(
   print_plots = options::opt("print_plots"),
   save_plots = options::opt("save_plots"),
   plots_subdir = "diff",
-  plot_filename = "volcano_enhanced.png"
+  plot_filename = "volcano_enhanced.png",
+  diff_method = "limma"
 )}
 
 ## S7 method for class <data.frame>
@@ -146,7 +148,8 @@ plot_volcano_enhanced(
   print_plots = options::opt("print_plots"),
   save_plots = options::opt("save_plots"),
   plots_subdir = "diff",
-  plot_filename = "volcano_enhanced.png"
+  plot_filename = "volcano_enhanced.png",
+  diff_method = "limma"
 )}
 }
 \arguments{
@@ -258,6 +261,10 @@ is set to \code{TRUE}. Default is \code{FALSE}.}
 
 \item{plot_filename}{plot output filename - only used if save_plots is TRUE. When multiple comparisons are saved
 separately, the comparison name is appended before the file extension.}
+
+\item{diff_method}{Which differential results to plot when the input is a \code{multiOmicDataSet}: \code{"limma"} (default,
+\code{moo@analyses$limma$diff}) or \code{"deseq2"} (\code{moo@analyses$deseq2$diff}). For methods other than limma, plots are
+saved in a \code{diff_method} subdirectory of \code{plots_subdir}. Ignored for data frame input.}
 }
 \description{
 Uses \href{https://bioconductor.org/packages/release/bioc/html/EnhancedVolcano.html}{Bioconductor's Enhanced Volcano Plot}.
@@ -272,6 +279,7 @@ Other moo methods:
 \code{\link[=batch_correct_counts]{batch_correct_counts()}},
 \code{\link[=calc_cpm]{calc_cpm()}},
 \code{\link[=clean_raw_counts]{clean_raw_counts()}},
+\code{\link[=combine_diff_results]{combine_diff_results()}},
 \code{\link[=diff_counts]{diff_counts()}},
 \code{\link[=extract_counts]{extract_counts()}},
 \code{\link[=filter_counts]{filter_counts()}},

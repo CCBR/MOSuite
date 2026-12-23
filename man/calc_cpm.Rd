@@ -33,6 +33,7 @@ head(moo@counts$cpm)
 Other moo methods:
 \code{\link[=batch_correct_counts]{batch_correct_counts()}},
 \code{\link[=clean_raw_counts]{clean_raw_counts()}},
+\code{\link[=combine_diff_results]{combine_diff_results()}},
 \code{\link[=diff_counts]{diff_counts()}},
 \code{\link[=extract_counts]{extract_counts()}},
 \code{\link[=filter_counts]{filter_counts()}},

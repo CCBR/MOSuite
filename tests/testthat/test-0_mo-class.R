@@ -277,6 +277,9 @@ test_that("write_multiOmicDataSet_properties works", {
     "diff_B-C.csv"
   )))
   expect_true(file.exists(file.path(temp_dir, "analyses", "diff_filt.csv")))
+  restored <- read_multiOmicDataSet_properties(temp_dir)
+  expect_identical(restored@analyses$limma$diff, moo_nidap@analyses$limma$diff)
+  expect_equal(restored@analyses$limma$diff_filt, restored@analyses$diff_filt)
   expect_true(dir.exists(file.path(temp_dir, "analyses", "colors")))
   expect_true(file.exists(file.path(
     temp_dir,

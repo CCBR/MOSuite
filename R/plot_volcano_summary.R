@@ -7,6 +7,9 @@
 #' An S7 generic with methods for `multiOmicDataSet` and `data.frame`.
 #'
 #' @param moo_diff multiOmicDataSet or differential expression analysis result data frame.
+#' @param diff_method Which differential results to plot when the input is a `multiOmicDataSet`: `"limma"` (default,
+#'   `moo@analyses$limma$diff`) or `"deseq2"` (`moo@analyses$deseq2$diff`). For methods other than limma, plots are
+#'   saved in a `diff_method` subdirectory of `plots_subdir`. Ignored for data frame input.
 #'
 #' @export
 #' @family moo methods
@@ -58,7 +61,8 @@ plot_volcano_summary <- S7::new_generic(
     plot_filename = "volcano_summary.png",
     print_plots = options::opt("print_plots"),
     save_plots = options::opt("save_plots"),
-    plots_subdir = "diff"
+    plots_subdir = "diff",
+    diff_method = "limma"
   ) {
     return(S7::S7_dispatch())
   }
@@ -110,10 +114,15 @@ S7::method(plot_volcano_summary, multiOmicDataSet) <- function(
   plot_filename = "volcano_summary.png",
   print_plots = options::opt("print_plots"),
   save_plots = options::opt("save_plots"),
-  plots_subdir = "diff"
+  plots_subdir = "diff",
+  diff_method = "limma"
 ) {
+  diff_method <- match_diff_method(diff_method)
+  if (diff_method != "limma") {
+    plots_subdir <- file.path(plots_subdir, diff_method)
+  }
   return(
-    moo_diff@analyses$diff |>
+    get_diff_results(moo_diff, diff_method) |>
       join_dfs_wide() |>
       plot_volcano_summary(
         feature_id_colname,
@@ -273,7 +282,8 @@ S7::method(plot_volcano_summary, S7::class_data.frame) <- function(
   plot_filename = "volcano_summary.png",
   print_plots = options::opt("print_plots"),
   save_plots = options::opt("save_plots"),
-  plots_subdir = "diff"
+  plots_subdir = "diff",
+  diff_method = "limma"
 ) {
   abort_packages_not_installed("EnhancedVolcano")
   sig_fc_color <- color_for_features_meeting_pvalue_and_foldchange_thresholds
@@ -312,6 +322,10 @@ S7::method(plot_volcano_summary, S7::class_data.frame) <- function(
     lfccol <- change_colname[i]
     pvalcol <- signif_colname[i]
     tstatcol <- paste0(contrast, "_", "tstat")
+    # DESeq2 results have a Wald statistic (`stat`) instead of a t-statistic
+    if (!(tstatcol %in% colnames(diff_dat))) {
+      tstatcol <- paste0(contrast, "_", "stat")
+    }
 
     message(paste0("Fold change column: ", lfccol))
     message(paste0("Significance column: ", pvalcol))
@@ -362,10 +376,11 @@ S7::method(plot_volcano_summary, S7::class_data.frame) <- function(
     plot_change_colnames <- c(plot_change_colnames, new_contrast_label)
     plot_signif_colnames <- c(plot_signif_colnames, pvalcol)
 
-    filtered_features <- feature_ids[
+    # which() drops missing values (e.g. DESeq2 padj from independent filtering)
+    filtered_features <- feature_ids[which(
       diff_dat[[pvalcol]] < signif_threshold &
         abs(diff_dat[[new_contrast_label]]) > change_threshold
-    ]
+    )]
     repeated_column <- rep(contrast, length(filtered_features))
 
     ## If param empty or FALSE, fill it with default value.
@@ -382,6 +397,10 @@ S7::method(plot_volcano_summary, S7::class_data.frame) <- function(
       names(new_df) <- c(feature_id_colname, "Contrast")
     } else {
       add_deg_columns <- setdiff(add_deg_columns, "none")
+      # DESeq2 results have a Wald statistic (`stat`) instead of a t-statistic
+      if (!(paste0(contrast, "_tstat") %in% colnames(diff_dat))) {
+        add_deg_columns[add_deg_columns == "tstat"] <- "stat"
+      }
       out_columns <- paste(contrast, add_deg_columns, sep = "_")
       deg <- diff_dat[, c(feature_id_colname, out_columns)]
       names(deg)[1] <- feature_id_colname

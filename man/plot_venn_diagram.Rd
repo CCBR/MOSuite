@@ -39,7 +39,8 @@ plot_venn_diagram(
   plot_filename = "venn_diagram.png",
   print_plots = options::opt("print_plots"),
   save_plots = options::opt("save_plots"),
-  plots_subdir = "diff"
+  plots_subdir = "diff",
+  diff_method = "limma"
 )
 
 ## S7 method for class <MOObject::multiOmicDataSet>
@@ -76,7 +77,8 @@ plot_venn_diagram(
   plot_filename = "venn_diagram.png",
   print_plots = options::opt("print_plots"),
   save_plots = options::opt("save_plots"),
-  plots_subdir = "diff"
+  plots_subdir = "diff",
+  diff_method = "limma"
 )}
 
 ## S7 method for class <data.frame>
@@ -113,7 +115,8 @@ plot_venn_diagram(
   plot_filename = "venn_diagram.png",
   print_plots = options::opt("print_plots"),
   save_plots = options::opt("save_plots"),
-  plots_subdir = "diff"
+  plots_subdir = "diff",
+  diff_method = "limma"
 )}
 }
 \arguments{
@@ -188,6 +191,10 @@ separately, the comparison name is appended before the file extension.}
 \item{save_plots}{Whether to save plots to files during analysis (Defaults to \code{TRUE}, overwritable using option 'moo_save_plots' or environment variable 'MOO_SAVE_PLOTS')}
 
 \item{plots_subdir}{subdirectory in \verb{figures/} where plots will be saved if \code{save_plots} is \code{TRUE}}
+
+\item{diff_method}{Which differential results to plot when the input is a \code{multiOmicDataSet}: \code{"limma"} (default,
+\code{moo@analyses$limma$diff}) or \code{"deseq2"} (\code{moo@analyses$deseq2$diff}). For methods other than limma, plots are
+saved in a \code{diff_method} subdirectory of \code{plots_subdir}. Ignored for data frame input.}
 }
 \description{
 Generates Venn diagram of intersections across a series of sets (e.g., intersections of significant genes across
@@ -205,6 +212,7 @@ Other moo methods:
 \code{\link[=batch_correct_counts]{batch_correct_counts()}},
 \code{\link[=calc_cpm]{calc_cpm()}},
 \code{\link[=clean_raw_counts]{clean_raw_counts()}},
+\code{\link[=combine_diff_results]{combine_diff_results()}},
 \code{\link[=diff_counts]{diff_counts()}},
 \code{\link[=extract_counts]{extract_counts()}},
 \code{\link[=filter_counts]{filter_counts()}},

@@ -45,7 +45,7 @@
       * normalizing filt counts
       Total number of features included: 291
       Sample columns: KO_S3, Sample columns: KO_S4, Sample columns: WT_S1, Sample columns: WT_S2
-      * differential counts
+      * differential counts with limma
       Setting first column of `counts` as gene annotation.
       Total number of genes included: 291
       * filtering differential features
@@ -94,7 +94,7 @@
       
       The total number of features in output: 7943
       Number of samples after batch correction: 10
-      * differential counts
+      * differential counts with limma
       Setting first column of `counts` as gene annotation.
       Total number of genes included: 7942
       Joining with `by = join_by(GeneName)`
